@@ -9,11 +9,15 @@ use nosmon_art::sheet::{self, SheetArgs};
 
 const USAGE: &str =
     "usage: sheet [--mode random|stages|types|parts] [--seed N] [--stage egg|larva|adult|elder]
-             [--type ELEMENT] [--build sturdy|nimble|clever|sulky] [--count N] [--cols N]
+             [--type ELEMENT] [--build sturdy|nimble|clever|sulky] [--lineage standard|ostrich]
+             [--count N] [--cols N]
              [--cell PX] --out FILE.png
   random  COUNT creatures from SEED (stage/type/build random unless given)
   stages  4x5 grid per stage: rows egg, larva, adult, elder
   types   one column per element (12), rows egg/larva/adult/elder
+          (ostrich: rows larva hint/adult/elder)
+  --lineage ostrich renders adults/elders as the ostrich line and larvae
+          with the ostrich hint
   parts   catalogue of eyes, brows, mouths and ears";
 
 fn main() -> ExitCode {

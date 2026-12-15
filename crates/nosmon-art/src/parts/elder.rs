@@ -1,32 +1,42 @@
 //! Elder extras: white beard, cane (bushy brows and faded colour are applied
-//! by the face and palette modules).
+//! by the face and palette modules). The beard is drawn before the face and
+//! starts below the mouth, so the mouth always stays visible.
 
 use crate::genome::ElderTrait;
 use crate::parts::anchors::Anchors;
+use crate::parts::mouth::MY;
 use crate::svg::{n, Svg};
 
-pub fn draw(svg: &mut Svg, t: ElderTrait, a: &Anchors) {
+/// Face-local y where the beard starts: below every mouth's lower lip.
+pub const BEARD_TOP: f32 = MY + 14.0;
+
+/// Parts that go under the face (beard).
+pub fn draw_under_face(svg: &mut Svg, t: ElderTrait, a: &Anchors) {
+    if t == ElderTrait::Beard {
+        let s = a.face_scale;
+        let (x, y) = (a.face.0, a.face.1 + BEARD_TOP * s);
+        let d = format!(
+            "M{} {}Q{} {} {} {}Q{} {} {} {}Z",
+            n(x - 18.0 * s),
+            n(y),
+            n(x - 14.0 * s),
+            n(y + 30.0 * s),
+            n(x),
+            n(y + 34.0 * s),
+            n(x + 14.0 * s),
+            n(y + 30.0 * s),
+            n(x + 18.0 * s),
+            n(y)
+        );
+        svg.path(&d, "#f8f6f2");
+    }
+}
+
+/// Parts that go over everything (cane).
+pub fn draw_over_face(svg: &mut Svg, t: ElderTrait, a: &Anchors) {
     match t {
-        ElderTrait::Beard => {
-            let s = a.face_scale;
-            let (x, y) = (a.face.0, a.face.1 + 26.0 * s);
-            let d = format!(
-                "M{} {}Q{} {} {} {}Q{} {} {} {}Z",
-                n(x - 18.0 * s),
-                n(y),
-                n(x - 14.0 * s),
-                n(y + 30.0 * s),
-                n(x),
-                n(y + 34.0 * s),
-                n(x + 14.0 * s),
-                n(y + 30.0 * s),
-                n(x + 18.0 * s),
-                n(y)
-            );
-            svg.path(&d, "#f8f6f2");
-        }
         ElderTrait::Cane => {
-            let x = a.head_c.0 - a.half_w - 6.0;
+            let x = a.torso_c.0 - a.half_w - 6.0;
             let top = a.ground - 70.0;
             let d = format!(
                 "M{} {}V{}Q{} {} {} {}",
@@ -41,6 +51,6 @@ pub fn draw(svg: &mut Svg, t: ElderTrait, a: &Anchors) {
             svg.line_c(&d, 10.0, "#3b2f3a");
             svg.line_c(&d, 5.0, "#a8743e");
         }
-        ElderTrait::BushyBrows | ElderTrait::Faded => {}
+        ElderTrait::Beard | ElderTrait::BushyBrows | ElderTrait::Faded => {}
     }
 }

@@ -1,5 +1,5 @@
 use nosmon_art::genome::{Arms, BodyShape, Brows, Cheeks, Ears, Eyes, Legs, Mouth, Pattern, Tail};
-use nosmon_art::{render_png, render_svg, Build, Element, Genome, Stage, Types};
+use nosmon_art::{render_png, render_svg, Build, Element, Genome, Lineage, Stage, Types};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -11,16 +11,22 @@ fn same_input_gives_same_svg() {
             secondary: Some(Element::Ice),
         };
         for stage in Stage::ALL {
-            let a = render_svg(&Genome::from_seed(seed), *stage, Build::Nimble, t, 55);
-            let b = render_svg(&Genome::from_seed(seed), *stage, Build::Nimble, t, 55);
-            assert_eq!(a, b);
+            for l in Lineage::ALL {
+                for hint in [false, true] {
+                    let g = Genome::from_seed(seed);
+                    let a = render_svg(&g, *stage, Build::Nimble, *l, t, 55, hint);
+                    let b = render_svg(&g, *stage, Build::Nimble, *l, t, 55, hint);
+                    assert_eq!(a, b);
+                }
+            }
         }
     }
     assert_eq!(Genome::from_seed(7), Genome::from_seed(7));
     assert_ne!(Genome::from_seed(7), Genome::from_seed(8));
 }
 
-/// Every stage × every primary element × 1000 random genomes renders to PNG.
+/// Every lineage × stage × primary element × 1000 random genomes renders to
+/// PNG. Larvae alternate the ostrich hint on and off.
 /// Rasterised at 128px to keep the test light; 512 is checked separately.
 #[test]
 fn random_genomes_render_for_all_stages_and_elements() {
@@ -29,21 +35,19 @@ fn random_genomes_render_for_all_stages_and_elements() {
         let g = Genome::from_seed(rng.random());
         let build = Build::from_index(i as usize);
         let warmth = rng.random_range(0..=100);
-        for stage in Stage::ALL {
-            for e in Element::ALL {
-                let secondary = Some(Element::from_index(rng.random_range(0..Element::COUNT)));
-                let svg = render_svg(
-                    &g,
-                    *stage,
-                    build,
-                    Types {
+        for l in Lineage::ALL {
+            for stage in Stage::ALL {
+                for e in Element::ALL {
+                    let secondary = Some(Element::from_index(rng.random_range(0..Element::COUNT)));
+                    let t = Types {
                         primary: *e,
                         secondary,
-                    },
-                    warmth,
-                );
-                let png = render_png(&svg, 128).expect("png");
-                assert!(png.starts_with(b"\x89PNG"));
+                    };
+                    let hint = i % 2 == 0;
+                    let svg = render_svg(&g, *stage, build, *l, t, warmth, hint);
+                    let png = render_png(&svg, 128).expect("png");
+                    assert!(png.starts_with(b"\x89PNG"));
+                }
             }
         }
     }
@@ -55,8 +59,10 @@ fn renders_both_output_sizes() {
         &Genome::from_seed(3),
         Stage::Adult,
         Build::Sturdy,
+        Lineage::Standard,
         Types::single(Element::Robo),
         0,
+        false,
     );
     for size in nosmon_art::png::SIZES {
         let pix = nosmon_art::png::render_pixmap(&svg, size).unwrap();
@@ -85,11 +91,12 @@ fn part_counts_match_design() {
 }
 
 /// Nothing is drawn outside the canvas: the alpha of the 1px border is zero
-/// for a broad sample of genomes.
+/// for a broad sample of genomes, in every lineage.
 #[test]
 fn creatures_stay_inside_canvas() {
     let mut rng = ChaCha8Rng::seed_from_u64(9);
-    for _ in 0..150 {
+    for i in 0..300 {
+        let lineage = Lineage::from_index(i);
         let g = Genome::from_seed(rng.random());
         let t = Types {
             primary: Element::from_index(rng.random_range(0..12)),
@@ -97,7 +104,7 @@ fn creatures_stay_inside_canvas() {
         };
         for stage in Stage::ALL {
             let b = Build::from_index(rng.random_range(0..4));
-            let svg = render_svg(&g, *stage, b, t, 100);
+            let svg = render_svg(&g, *stage, b, lineage, t, 100, i % 2 == 0);
             let pix = nosmon_art::png::render_pixmap(&svg, 64).unwrap();
             let w = pix.width();
             for (i, px) in pix.pixels().iter().enumerate() {
@@ -106,7 +113,7 @@ fn creatures_stay_inside_canvas() {
                     assert_eq!(
                         px.alpha(),
                         0,
-                        "seed {} stage {stage:?} touches edge at {x},{y}",
+                        "seed {} {lineage:?} stage {stage:?} touches edge at {x},{y}",
                         g.seed
                     );
                 }
@@ -132,15 +139,19 @@ fn element_tint_changes_colour() {
         &g,
         Stage::Larva,
         Build::Clever,
+        Lineage::Standard,
         Types::single(Element::Normal),
         0,
+        false,
     );
     let b = render_svg(
         &g,
         Stage::Larva,
         Build::Clever,
+        Lineage::Standard,
         Types::single(Element::Grass),
         0,
+        false,
     );
     assert_ne!(a, b);
 }

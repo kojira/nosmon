@@ -4,7 +4,7 @@ use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 use crate::genome::{Brows, Ears, Eyes, Mouth};
-use crate::model::{Build, Element, Stage, Types};
+use crate::model::{Build, Element, Lineage, Stage, Types};
 use crate::render::render_svg;
 use crate::tile::tile_png;
 use crate::Genome;
@@ -17,6 +17,18 @@ pub enum Mode {
     Parts,
 }
 
+impl Mode {
+    fn parse(s: &str) -> Option<Self> {
+        match s {
+            "random" => Some(Mode::Random),
+            "stages" => Some(Mode::Stages),
+            "types" => Some(Mode::Types),
+            "parts" => Some(Mode::Parts),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct SheetArgs {
     pub mode: Mode,
@@ -24,6 +36,7 @@ pub struct SheetArgs {
     pub stage: Option<Stage>,
     pub element: Option<Element>,
     pub build: Option<Build>,
+    pub lineage: Lineage,
     pub count: usize,
     pub cols: Option<usize>,
     pub cell: u32,
@@ -38,6 +51,7 @@ impl SheetArgs {
             stage: None,
             element: None,
             build: None,
+            lineage: Lineage::Standard,
             count: 100,
             cols: None,
             cell: 128,
@@ -48,13 +62,11 @@ impl SheetArgs {
             let mut val = || it.next().cloned().ok_or(format!("{flag} needs a value"));
             match flag.as_str() {
                 "--mode" => {
-                    a.mode = match val()?.as_str() {
-                        "random" => Mode::Random,
-                        "stages" => Mode::Stages,
-                        "types" => Mode::Types,
-                        "parts" => Mode::Parts,
-                        m => return Err(format!("unknown mode {m}")),
-                    }
+                    let m = val()?;
+                    a.mode = Mode::parse(&m).ok_or(format!("unknown mode {m}"))?;
+                }
+                "--lineage" => {
+                    a.lineage = Lineage::parse(&val()?).ok_or("bad --lineage")?;
                 }
                 "--seed" => a.seed = val()?.parse().map_err(|_| "bad --seed")?,
                 "--stage" => a.stage = Some(Stage::parse(&val()?).ok_or("bad --stage")?),
@@ -102,7 +114,7 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
                         .stage
                         .unwrap_or_else(|| Stage::from_index(rng.random_range(0..Stage::COUNT)));
                     let (t, b) = (types(&mut rng), build_of(&mut rng));
-                    render_svg(&g, stage, b, t, rng.random_range(0..=100))
+                    render(&g, stage, b, a.lineage, t, rng.random_range(0..=100))
                 })
                 .collect();
             (v, a.cols.unwrap_or(10))
@@ -117,7 +129,14 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
                 for _ in 0..20 {
                     let g = Genome::from_seed(rng.random());
                     let (t, b) = (types(&mut rng), build_of(&mut rng));
-                    v.push(render_svg(&g, stage, b, t, rng.random_range(0..=100)));
+                    v.push(render(
+                        &g,
+                        stage,
+                        b,
+                        a.lineage,
+                        t,
+                        rng.random_range(0..=100),
+                    ));
                 }
             }
             (v, a.cols.unwrap_or(5))
@@ -128,15 +147,25 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
                 .collect();
             let mut v = vec![];
             for stage in [Stage::Egg, Stage::Larva, Stage::Adult, Stage::Elder] {
+                // The ostrich line has no egg row of its own.
+                if stage == Stage::Egg && a.lineage == Lineage::Ostrich {
+                    continue;
+                }
                 for (i, e) in Element::ALL.iter().enumerate() {
                     let b = build_of(&mut rng);
-                    v.push(render_svg(&genomes[i], stage, b, Types::single(*e), 75));
+                    let t = Types::single(*e);
+                    v.push(render(&genomes[i], stage, b, a.lineage, t, 75));
                 }
             }
             (v, Element::COUNT)
         }
         Mode::Parts => (parts(a.seed), 14),
     }
+}
+
+/// Renders with the larva hint shown whenever the lineage is not standard.
+fn render(g: &Genome, stage: Stage, b: Build, l: Lineage, t: Types, warmth: u8) -> String {
+    render_svg(g, stage, b, l, t, warmth, l != Lineage::Standard)
 }
 
 /// One row per part family; every other gene fixed to a plain base.
@@ -150,7 +179,7 @@ fn parts(seed: u64) -> Vec<String> {
     base.cheeks = crate::genome::Cheeks::Blush;
     base.larva_shape = crate::genome::LarvaShape::Round;
     let t = Types::single(Element::Normal);
-    let r = |g: Genome| render_svg(&g, Stage::Larva, Build::Clever, t, 0);
+    let r = |g: Genome| render(&g, Stage::Larva, Build::Clever, Lineage::Standard, t, 0);
     let mut v = vec![];
     let mut row = |cells: Vec<String>| {
         let pad = 14 - cells.len();

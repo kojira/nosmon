@@ -1,5 +1,6 @@
 //! Deterministic nosmon art: genome → SVG → PNG.
 
+mod creature;
 mod geom;
 mod svg;
 mod variants;
@@ -14,6 +15,6 @@ pub mod sheet;
 pub mod tile;
 
 pub use genome::Genome;
-pub use model::{Build, Element, Stage, Types};
+pub use model::{Build, Element, Lineage, Stage, Types};
 pub use png::render_png;
 pub use render::render_svg;
