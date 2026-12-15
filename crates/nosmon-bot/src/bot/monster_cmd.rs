@@ -1,0 +1,167 @@
+//! Commands addressed to a monster: care, status, pickup, sendhome.
+
+use anyhow::Result;
+use nosmon_core::care::{care, CareRequest};
+use nosmon_core::command::{parse_monster, MonsterCommand};
+use nosmon_core::monster::{CareKind, Location};
+use nosmon_core::runaway::{self, PICKUPS_NEEDED, SEND_HOMES_NEEDED};
+use nosmon_core::text::{care_text, refusal_text, Lang};
+use nosmon_core::text_events::{adult_chatter, help_text, status_text};
+use nostr_sdk::prelude::Event;
+
+use super::Bot;
+use crate::clock::wall_now;
+use crate::entry::Entry;
+use crate::snapshot::care_key;
+use crate::texts;
+
+impl Bot {
+    pub(crate) fn monster_command(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
+        let Some(entry) = self.world.monsters.get(id) else {
+            return Ok(());
+        };
+        let m = entry.monster.clone();
+        let keys = self.monster_keys(id);
+        let author = event.pubkey.to_hex();
+        let cmd = parse_monster(&event.content);
+        if m.current_room() != room {
+            // Pickup at the lab may come from another room's resident.
+            return self.reply(&keys, room, event, &texts::not_here(&m.name));
+        }
+        let kind = match &cmd {
+            MonsterCommand::Warm => Some(CareKind::Warm),
+            MonsterCommand::Feed(_) => Some(CareKind::Feed),
+            MonsterCommand::Snack => Some(CareKind::Snack),
+            MonsterCommand::Toilet => Some(CareKind::Toilet),
+            MonsterCommand::Bath => Some(CareKind::Bath),
+            MonsterCommand::Play => Some(CareKind::Play),
+            _ => None,
+        };
+        if let Some(kind) = kind {
+            let food = match &cmd {
+                MonsterCommand::Feed(f) => f.clone(),
+                _ => None,
+            };
+            return self.do_care(id, room, event, kind, food.as_deref());
+        }
+        match cmd {
+            MonsterCommand::Status => self.reply(&keys, room, event, &status_text(Lang::Ja, &m)),
+            MonsterCommand::Pickup => self.pickup(id, room, event),
+            MonsterCommand::SendHome => self.send_home(id, room, event),
+            _ => {
+                if !self.help_once.allow(&author, wall_now()) {
+                    return Ok(());
+                }
+                self.reply(&keys, room, event, &help_text(Lang::Ja, Some(&m)))
+            }
+        }
+    }
+
+    fn do_care(
+        &mut self,
+        id: &str,
+        room: &str,
+        event: &Event,
+        kind: CareKind,
+        food: Option<&str>,
+    ) -> Result<()> {
+        let now = self.now();
+        let author = event.pubkey.to_hex();
+        let sent_at = self.clock.game_time_of(event.created_at.as_secs()).min(now);
+        let core_room = self.core_room(room, now);
+        let keys = self.monster_keys(id);
+        let mut m = self.world.monsters[id].monster.clone();
+        let req = CareRequest {
+            pubkey: &author,
+            kind,
+            food,
+            sent_at,
+            now,
+        };
+        let result = {
+            let counts = self.counts_fn(room, now);
+            care(&mut m, &core_room, &req, &counts)
+        };
+        let o = match result {
+            Ok(o) => o,
+            Err(r) => return self.reply(&keys, room, event, &refusal_text(Lang::Ja, &m.name, &r)),
+        };
+        let v = |s: nosmon_core::stats::StatusView| {
+            [s.hunger, s.mood, s.clean, s.toilet, s.bond, s.warmth]
+        };
+        self.record(Entry::Care {
+            monster: id.to_owned(),
+            room: room.to_owned(),
+            pubkey: author,
+            command: care_key(kind).to_owned(),
+            at: now,
+            before: v(o.before),
+            after: v(o.after),
+        })?;
+        self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
+        self.reply(&keys, room, event, &care_text(Lang::Ja, &m.name, &o, now))?;
+        let roll = u64::from_be_bytes(event.id.to_bytes()[..8].try_into().expect("8 bytes"));
+        if let Some(line) = adult_chatter(Lang::Ja, &m, roll) {
+            self.post(&keys, room, line)?;
+        }
+        self.save_and_publish(id, "care")
+    }
+
+    fn pickup(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
+        let now = self.now();
+        let author = event.pubkey.to_hex();
+        let keys = self.monster_keys(id);
+        let mut m = self.world.monsters[id].monster.clone();
+        let home_speaker = self.spoke_recently(&m.home, &author, now);
+        if matches!(m.location, Location::Lab { .. }) && !home_speaker {
+            // Another room adopts the monster from the lab.
+            if self.world.resident_of(room).is_none() && room != self.config.lab_room {
+                runaway::adopt_from_lab(&mut m, room);
+                return self.commit_moves(id, m, &[], "adopted");
+            }
+            return self.reply(&keys, room, event, &texts::pickup_refused());
+        }
+        if !home_speaker {
+            return self.reply(&keys, room, event, &texts::pickup_refused());
+        }
+        let events = runaway::pickup(&mut m, &author, true, now);
+        if events.is_empty() {
+            let have = m.runaway.pickups.len();
+            self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
+            self.save_and_publish(id, "pickup")?;
+            return self.reply(
+                &keys,
+                room,
+                event,
+                &texts::pickup_counted(&m.name, have, PICKUPS_NEEDED),
+            );
+        }
+        let visited = room.to_owned();
+        self.commit_moves(id, m, &events, &visited)
+    }
+
+    fn send_home(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
+        let now = self.now();
+        let author = event.pubkey.to_hex();
+        let keys = self.monster_keys(id);
+        let mut m = self.world.monsters[id].monster.clone();
+        let resident = self.spoke_recently(room, &author, now);
+        if !resident || !matches!(m.location, Location::Visiting { .. }) {
+            return self.reply(&keys, room, event, &texts::send_home_refused());
+        }
+        let events = runaway::send_home(&mut m, &author, true);
+        if events.is_empty() {
+            let have = m.runaway.send_homes.len();
+            self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
+            self.save_and_publish(id, "sendhome")?;
+            return self.reply(
+                &keys,
+                room,
+                event,
+                &texts::send_home_counted(&m.name, have, SEND_HOMES_NEEDED),
+            );
+        }
+        let visited = room.to_owned();
+        self.commit_moves(id, m, &events, &visited)
+    }
+}

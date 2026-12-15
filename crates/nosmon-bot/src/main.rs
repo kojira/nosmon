@@ -1,4 +1,4 @@
-//! `nosmon-bot check --config <file>` or `nosmon-bot keygen --out <dir>`.
+//! `nosmon-bot run|check --config <file>` or `nosmon-bot keygen --out <dir>`.
 
 use std::path::PathBuf;
 
@@ -6,8 +6,10 @@ use anyhow::{bail, Context, Result};
 use nosmon_bot::config::Config;
 use nosmon_bot::secrets::Secrets;
 
-const USAGE: &str =
-    "usage:\n  nosmon-bot check --config <config.toml>\n  nosmon-bot keygen --out <dir>";
+const USAGE: &str = "usage:
+  nosmon-bot run --config <config.toml>
+  nosmon-bot check --config <config.toml>
+  nosmon-bot keygen --out <dir>";
 
 fn flag(args: &[String], name: &str) -> Option<PathBuf> {
     args.iter()
@@ -26,6 +28,14 @@ fn main() -> Result<()> {
             println!("wrote {} (mode 600)", path.display());
             println!("doctor pubkey: {}", secrets.doctor.public_key().to_hex());
             Ok(())
+        }
+        Some("run") => {
+            let path = flag(&args, "--config").context(USAGE)?;
+            let config = Config::load(&path)?;
+            init_logging();
+            let secrets = Secrets::load(&config.key_file)?;
+            let rt = tokio::runtime::Runtime::new()?;
+            rt.block_on(nosmon_bot::run::run(config, secrets))
         }
         Some("check") => {
             let path = flag(&args, "--config").context(USAGE)?;

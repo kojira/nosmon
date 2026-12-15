@@ -55,6 +55,12 @@ pub enum Entry {
         before: [u8; 6],
         after: [u8; 6],
     },
+    /// Topic points from a chat message (the text itself is not kept).
+    Topic {
+        monster: String,
+        element: String,
+        points: f32,
+    },
     /// The room creator said "とめて".
     Stopped {
         room: String,

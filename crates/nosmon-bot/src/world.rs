@@ -29,6 +29,8 @@ pub struct World {
     pub monsters: BTreeMap<String, MonsterEntry>,
     pub stopped: BTreeSet<String>,
     pub dex: BTreeSet<String>,
+    /// Care times per room (for choosing a runaway destination).
+    pub care_times: BTreeMap<String, Vec<u64>>,
 }
 
 impl World {
@@ -121,7 +123,19 @@ impl World {
             Entry::Dex { species, .. } => {
                 self.dex.insert(species.clone());
             }
-            Entry::Care { .. } => {}
+            Entry::Care { room, at, .. } => {
+                self.care_times.entry(room.clone()).or_default().push(*at);
+            }
+            Entry::Topic {
+                monster,
+                element,
+                points,
+            } => {
+                let e = nosmon_core::types::element_from_key(element);
+                if let (Some(e), Some(entry)) = (e, self.monsters.get_mut(monster)) {
+                    entry.monster.types.add(e, *points);
+                }
+            }
         }
     }
 
@@ -130,6 +144,13 @@ impl World {
         self.monsters
             .values()
             .find(|e| e.monster.blocks_seeding_in(room))
+    }
+
+    /// Cares in `room` at or after `since`.
+    pub fn cares_since(&self, room: &str, since: u64) -> u32 {
+        self.care_times
+            .get(room)
+            .map_or(0, |v| v.iter().filter(|&&t| t >= since).count() as u32)
     }
 
     /// Monsters currently located in `room` (residents and visitors).

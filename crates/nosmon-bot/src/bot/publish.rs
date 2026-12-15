@@ -1,0 +1,166 @@
+//! Building and signing outgoing events: replies, room posts, kind 0,
+//! the state event (kind 30831) and the picture upload.
+
+use anyhow::Result;
+use nosmon_core::event::state_content;
+use nosmon_core::monster::Location;
+use nostr_sdk::prelude::{Event, EventBuilder, FinalizeEvent, Keys, Kind, Tag, Timestamp};
+use serde_json::json;
+
+use super::{Bot, Output};
+use crate::art::{look_key, render_monster_png};
+use crate::blossom::sha256_hex;
+use crate::clock::wall_now;
+use crate::config::STATE_KIND;
+use crate::entry::Entry;
+use crate::texts;
+
+/// Hourly state refresh (game time).
+pub const STATE_REFRESH: u64 = nosmon_core::clock::HOUR;
+
+fn sign(builder: EventBuilder, keys: &Keys) -> Result<Event> {
+    Ok(builder
+        .custom_created_at(Timestamp::from_secs(wall_now()))
+        .finalize(keys)?)
+}
+
+impl Bot {
+    fn push(&mut self, event: Event) {
+        self.out.push(Output::Publish(Box::new(event)));
+    }
+
+    /// kind 42 reply: NIP-10 marked e tags (root = room, reply = message) and p.
+    pub(crate) fn reply(&mut self, keys: &Keys, room: &str, to: &Event, text: &str) -> Result<()> {
+        let b = EventBuilder::new(Kind::ChannelMessage, text)
+            .tag(Tag::custom("e", [room, "", "root"]))
+            .tag(Tag::custom("e", [to.id.to_hex().as_str(), "", "reply"]))
+            .tag(Tag::public_key(to.pubkey));
+        let e = sign(b, keys)?;
+        self.push(e);
+        Ok(())
+    }
+
+    pub(crate) fn doctor_reply(&mut self, room: &str, to: &Event, text: &str) -> Result<()> {
+        let keys = self.doctor.clone();
+        self.reply(&keys, room, to, text)
+    }
+
+    /// kind 42 post in a room (announcements).
+    pub(crate) fn post(&mut self, keys: &Keys, room: &str, text: &str) -> Result<()> {
+        let b =
+            EventBuilder::new(Kind::ChannelMessage, text).tag(Tag::custom("e", [room, "", "root"]));
+        let e = sign(b, keys)?;
+        self.push(e);
+        Ok(())
+    }
+
+    pub(crate) fn doctor_post(&mut self, room: &str, text: &str) -> Result<()> {
+        let keys = self.doctor.clone();
+        self.post(&keys, room, text)
+    }
+
+    /// Renders the current look; uploads only when the PNG hash is new.
+    /// Returns the picture URL (empty when no upload ever succeeded).
+    pub(crate) fn ensure_picture(&mut self, id: &str) -> Result<String> {
+        let Some(entry) = self.world.monsters.get(id) else {
+            return Ok(String::new());
+        };
+        let key = look_key(&entry.monster);
+        let current = entry.picture.clone();
+        if self.looks.get(id) == Some(&key) {
+            return Ok(current.map(|p| p.1).unwrap_or_default());
+        }
+        let png = render_monster_png(&entry.monster)?;
+        let hash = sha256_hex(&png);
+        if let Some((sha, url)) = &current {
+            if *sha == hash {
+                self.looks.insert(id.to_owned(), key);
+                return Ok(url.clone());
+            }
+        }
+        let keys = self.monster_keys(id);
+        match self.blossom.upload_png(&keys, &png, wall_now()) {
+            Ok(desc) => {
+                self.record(Entry::Picture {
+                    monster: id.to_owned(),
+                    sha256: desc.sha256,
+                    url: desc.url.clone(),
+                })?;
+                self.looks.insert(id.to_owned(), key);
+                Ok(desc.url)
+            }
+            Err(e) => {
+                tracing::warn!(monster = id, "picture upload failed: {e:#}");
+                Ok(current.map(|p| p.1).unwrap_or_default())
+            }
+        }
+    }
+
+    /// kind 0 of the monster (name, picture, about, bot: true).
+    pub(crate) fn publish_profile(&mut self, id: &str) -> Result<()> {
+        let picture = self.ensure_picture(id)?;
+        let Some(entry) = self.world.monsters.get(id) else {
+            return Ok(());
+        };
+        let name = entry.monster.name.clone();
+        let content = json!({
+            "name": name,
+            "picture": picture,
+            "about": texts::about(&name, &self.config.doctor_name),
+            "bot": true,
+        });
+        let keys = self.monster_keys(id);
+        let e = sign(
+            EventBuilder::new(Kind::Metadata, content.to_string()),
+            &keys,
+        )?;
+        self.push(e);
+        Ok(())
+    }
+
+    /// Addressable state event (kind 30831, d = monster id).
+    pub(crate) fn publish_state(&mut self, id: &str) -> Result<()> {
+        let picture = self.ensure_picture(id)?;
+        let now = self.now();
+        let Some(entry) = self.world.monsters.get(id) else {
+            return Ok(());
+        };
+        let m = entry.monster.clone();
+        let room = self.core_room(m.current_room(), now);
+        let live = room.liveliness(now, &self.counts_fn(m.current_room(), now));
+        let content = state_content(&m, live, &picture, now).to_json();
+        let mut b = EventBuilder::new(Kind::Custom(STATE_KIND), content)
+            .tag(Tag::identifier(id))
+            .tag(Tag::custom("e", [m.home.as_str()]));
+        if let Location::Visiting { room, .. } | Location::Lab { room, .. } = &m.location {
+            b = b.tag(Tag::custom("e", [room.as_str(), "", "visiting"]));
+        }
+        b = b
+            .tag(Tag::public_key(self.doctor.public_key()))
+            .tag(Tag::hashtag("nosmon"));
+        let keys = self.monster_keys(id);
+        let e = sign(b, &keys)?;
+        self.push(e);
+        self.last_state_at.insert(id.to_owned(), now);
+        Ok(())
+    }
+
+    /// Saves the monster snapshot and publishes the state event.
+    pub(crate) fn save_and_publish(&mut self, id: &str, cause: &str) -> Result<()> {
+        let Some(entry) = self.world.monsters.get(id) else {
+            return Ok(());
+        };
+        let snap = crate::snapshot::MonsterSnap::from_monster(&entry.monster);
+        self.record(Entry::State {
+            cause: cause.to_owned(),
+            snap,
+        })?;
+        self.publish_state(id)
+    }
+
+    pub(crate) fn state_is_stale(&self, id: &str, now: u64) -> bool {
+        self.last_state_at
+            .get(id)
+            .is_none_or(|&t| now >= t + STATE_REFRESH)
+    }
+}

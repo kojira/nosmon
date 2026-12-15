@@ -2,13 +2,16 @@
 
 pub mod art;
 pub mod blossom;
+pub mod bot;
 pub mod clock;
 pub mod config;
 pub mod db;
 pub mod entry;
 pub mod keys;
 pub mod ratelimit;
+pub mod run;
 pub mod secrets;
 pub mod snapshot;
+pub mod texts;
 pub mod topic;
 pub mod world;
