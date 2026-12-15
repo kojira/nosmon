@@ -16,8 +16,12 @@ lab_room = "0000000000000000000000000000000000000000000000000000000000000000"
 # state_relays = ["wss://x.kojira.io", "wss://r.kojira.io", "wss://n.kojira.io", "wss://yabu.me"]
 # Room relay hints kept in total (public wss:// hosts only). Default:
 # relay_hints_max = 32
-# Lightning address on the doctor's profile (zaps go there).
+# Lightning address on the doctor's profile (zaps go there). Needed for
+# seeding by zap; its LNURL endpoint must allow Nostr zaps.
 # doctor_lud16 = "doctor@example.com"
+# Sats to zap to the doctor's reply to start seeding. 0 = no zap (seeding
+# then needs 3 messages in the room in the last 7 days). Default:
+# seed_zap_sats = 21
 # Rooms whose first history import keeps past speech at created_at (all
 # history, up to 500 messages) during the bootstrap period; watched from start. Empty (default) = the lab room only.
 # bootstrap_rooms = []

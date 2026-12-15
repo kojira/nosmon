@@ -79,6 +79,15 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   relay hint is kept only when it is `wss://` on a public host name (no IP
   literal, localhost, `.local` or `.internal`); at most 3 per room and
   `relay_hints_max` (default 32) in total, after which no more are added.
+- Seeding by zap (`seed_zap_sats`, default 21): 「たねまき」 gets a reply
+  asking for a zap to that reply; a zap receipt (kind 9735) for it starts
+  the naming, with the zapper as the seeder. The receipt must be signed by
+  the `nostrPubkey` of `doctor_lud16`'s LNURL endpoint (fetched once at
+  start), name the doctor and the ask, and both the signed zap request and
+  the invoice must carry at least the set amount. An ask is valid for a
+  day and starts at most one seeding. The bot never holds funds; zaps go
+  to `doctor_lud16`. Without the endpoint the bot refuses seeding (a
+  warning is logged); `seed_zap_sats = 0` returns to the speech rule.
 - Moderation: 5 commands per person per minute (extra ones are ignored); the
   room creator can say 「とめて」 to the doctor to stop the bot in that room;
   rooms listed in `blocklist_file` are ignored.
@@ -90,9 +99,9 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   last 7 days, up to 500 messages) keeps past speech at its `created_at`
   (a failed history fetch does not count as the first import; the next try
   still is). These rooms are watched from the start.
-- No account-age rule: new accounts can seed, name and vote. Several
-  throwaway accounts that chat in a room can help seed it or vote, and can
-  add name candidates (one each); the draw still picks among all of them.
+- No account-age rule: new accounts can name and vote. Several throwaway
+  accounts that chat in a room can help vote, and can add name candidates
+  (one each); the draw still picks among all of them.
 - Name draw: R is the hash of the ids of the messages received in the 10
   minutes after the deadline. If only one person speaks in that window, they
   can regenerate their message (new id) until the draw picks the name they
