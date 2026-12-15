@@ -14,15 +14,6 @@ use crate::bot::channel_of;
 use crate::clock::skewed;
 
 impl Bot {
-    /// Account known to the bot for at least 7 days.
-    pub(crate) fn account_old_enough(&self, pk: &str, now: Timestamp) -> bool {
-        self.db
-            .first_seen(pk)
-            .ok()
-            .flatten()
-            .is_some_and(|t| t + ACCOUNT_MIN_AGE <= now)
-    }
-
     /// Notes that something from `pk` was received just now.
     pub(crate) fn note_received(&self, pk: &PublicKey) {
         let _ = self.db.note_account(&pk.to_hex(), self.now());
@@ -45,15 +36,12 @@ impl Bot {
         r
     }
 
-    /// Who counts toward liveliness: old accounts that spoke in the room
+    /// Who counts toward liveliness: people who spoke in the room
     /// before the current 30-minute window.
     pub(crate) fn counts_fn(&self, room: &str, now: Timestamp) -> impl Fn(&str) -> bool + '_ {
         let room = room.to_owned();
         let before = now.saturating_sub(LIVELY_WINDOW);
-        move |pk: &str| {
-            self.account_old_enough(pk, now)
-                && self.db.speech_between(&room, pk, 0, before).unwrap_or(0) > 0
-        }
+        move |pk: &str| self.db.speech_between(&room, pk, 0, before).unwrap_or(0) > 0
     }
 
     /// `pk` spoke in `room` in the last 7 days before `command`. The

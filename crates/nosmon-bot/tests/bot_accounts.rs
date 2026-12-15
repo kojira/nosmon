@@ -37,20 +37,14 @@ fn backdated_messages_from_many_accounts_do_not_count() {
     let r = k.tell(&fakes[0], &room, &mpk, "あたためる");
     assert!(r[0].contains("いま0人／2人"), "{r:?}");
 
-    // On time, but fresh accounts: speech is kept, liveliness ignores them.
-    for f in &fakes {
-        k.say(f, &room, "いまきたよ");
-        k.say(f, &room, "よろしく");
-    }
-    let r = k.tell(&fakes[1], &room, &mpk, "あたためる");
-    assert!(r[0].contains("いま0人／2人"), "{r:?}");
+    // New accounts that talk on time can seed (no account-age rule).
     let doctor = k.bot.doctor.public_key();
     let other = k.room(&fakes[0]);
     for i in 0..3 {
         k.say(&fakes[0], &other, &format!("{i}"));
     }
     let r = k.tell(&fakes[0], &other, &doctor, "たねまき");
-    assert!(r[0].contains("7日たってから"), "{r:?}");
+    assert!(!r[0].contains("7日たってから"), "{r:?}");
 }
 
 #[test]

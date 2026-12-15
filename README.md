@@ -63,9 +63,10 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - Monster state is published as addressable kind 30831 (`d` = monster id) on
   change and hourly; profiles are kind 0 with `bot: true`. Pictures (512px
   PNG) are uploaded to Blossom signed by the monster key, only when changed.
-- Times are receipt times. An account counts as 7 days old 7 days after the
-  bot first received something from it; messages whose `created_at` is more
-  than 10 minutes off the receipt time count for nothing. "Spoke before"
+- Times are receipt times. There is no account-age rule: anyone may seed,
+  name, warm or vote, as long as the speech rules below hold. Messages whose
+  `created_at` is more than 10 minutes off the receipt time count for
+  nothing. "Spoke before"
   (liveliness) means before the current 30-minute window. "Spoke here in
   the last 7 days" (pickup, sendhome, lab pickup and adoption) never counts
   the command message itself.
@@ -86,11 +87,12 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 
 - Bootstrap: during the first `bootstrap_days` days, the first history
   import of a room in `bootstrap_rooms` (default: the lab; not limited to the
-  last 7 days, up to 500 messages) trusts
-  `created_at` for account age (a failed history fetch does not count as
-  the first import; the next try still is). Someone who posts backdated messages into
-  such a room before the bot first reads it can make new accounts look old.
-  Keep the list short and start the bot soon after creating the database.
+  last 7 days, up to 500 messages) keeps past speech at its `created_at`
+  (a failed history fetch does not count as the first import; the next try
+  still is). These rooms are watched from the start.
+- No account-age rule: new accounts can seed, name and vote. Several
+  throwaway accounts that chat in a room can help seed it or vote, and can
+  add name candidates (one each); the draw still picks among all of them.
 - Name draw: R is the hash of the ids of the messages received in the 10
   minutes after the deadline. If only one person speaks in that window, they
   can regenerate their message (new id) until the draw picks the name they

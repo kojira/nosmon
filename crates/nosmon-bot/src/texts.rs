@@ -20,7 +20,6 @@ pub fn seeded(doctor: &str) -> String {
 pub enum SeedRefusal {
     HasMonster,
     AlreadySeeding,
-    NewAccount,
     NotEnoughSpeech { have: u32 },
 }
 
@@ -30,7 +29,6 @@ pub fn seed_refused(r: &SeedRefusal) -> String {
             "この部屋にはもうのすもんがいるよ（家出中のときも、帰りを待ってね）".into()
         }
         SeedRefusal::AlreadySeeding => "この部屋ではもう名前の受付中だよ".into(),
-        SeedRefusal::NewAccount => "アカウントができて7日たってから、もう一度たのんでね".into(),
         SeedRefusal::NotEnoughSpeech { have } => {
             format!("この部屋で直近7日に3回以上話してから、もう一度たのんでね（いま{have}回）")
         }
@@ -67,7 +65,7 @@ pub fn candidates(list: &[&Candidate], remaining: u64) -> String {
 
 pub fn draw_published(list: &str, hash: &str) -> String {
     format!(
-        "名前の受付を締め切ったよ。候補の一覧（作成順、pubkey<TAB>名前）：\n{list}\nH = {hash}\nこれから10分間にこの部屋で出た発言（7日以上前からのアカウント）の event id を小さい順につなげて SHA256 したものを R として、SHA256(H‖R) mod 件数 で決めるよ。10分間に発言がなければ、次の発言から10分間を使うよ"
+        "名前の受付を締め切ったよ。候補の一覧（作成順、pubkey<TAB>名前）：\n{list}\nH = {hash}\nこれから10分間にこの部屋で出た発言の event id を小さい順につなげて SHA256 したものを R として、SHA256(H‖R) mod 件数 で決めるよ。10分間に発言がなければ、次の発言から10分間を使うよ"
     )
 }
 
@@ -128,7 +126,7 @@ pub fn lab_pickup_from_room() -> String {
 }
 
 pub fn lab_pickup_refused() -> String {
-    "おむかえできるのは、この部屋で直近7日に話した人（7日以上前からのアカウント）だけだよ".into()
+    "おむかえできるのは、この部屋で直近7日に話した人だけだよ".into()
 }
 
 pub fn room_taken(name: &str) -> String {

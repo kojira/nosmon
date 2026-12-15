@@ -53,19 +53,16 @@ fn r_hashes_sorted_ids_of_the_window() {
     k.advance(5 * MINUTE);
     assert!(born_r(&k, &room).is_none(), "window still open");
     k.advance(5 * MINUTE);
-    // The fresh account's message is not part of R.
-    let raw: Vec<[u8; 32]> = ids[..2]
-        .iter()
-        .map(|i| parse_event_id(i).unwrap())
-        .collect();
+    // Every message in the window is part of R.
+    let raw: Vec<[u8; 32]> = ids.iter().map(|i| parse_event_id(i).unwrap()).collect();
     assert_eq!(born_r(&k, &room).unwrap(), hex::encode(combine_r(&raw)));
     let born = k
         .posts()
         .into_iter()
         .find(|e| e.content.contains("R = "))
         .unwrap();
-    assert!(born.content.contains("2件の発言"), "{}", born.content);
-    let mut sorted = ids[..2].to_vec();
+    assert!(born.content.contains("3件の発言"), "{}", born.content);
+    let mut sorted = ids.clone();
     sorted.sort();
     assert!(
         born.content.contains(&sorted.join(", ")),

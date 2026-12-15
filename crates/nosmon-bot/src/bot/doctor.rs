@@ -75,9 +75,6 @@ impl Bot {
         if self.world.seedings.contains_key(room) {
             return Some(SeedRefusal::AlreadySeeding);
         }
-        if !self.account_old_enough(author, now) {
-            return Some(SeedRefusal::NewAccount);
-        }
         let have = self
             .db
             .speech_count(room, author, now.saturating_sub(7 * DAY))
@@ -93,9 +90,6 @@ impl Bot {
         };
         if seeding.draw.is_some() || !seeding.book.is_open(now) {
             return Ok(texts::not_seeding());
-        }
-        if !self.account_old_enough(author, now) {
-            return Ok(texts::seed_refused(&SeedRefusal::NewAccount));
         }
         let name = match validate_name(raw) {
             Ok(n) => n,

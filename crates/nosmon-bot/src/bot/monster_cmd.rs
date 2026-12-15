@@ -116,7 +116,7 @@ impl Bot {
         let keys = self.monster_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let home_speaker = self.spoke_recently(&m.home, &author, now, event);
-        if !home_speaker || !self.account_old_enough(&author, now) {
+        if !home_speaker {
             return self.reply(&keys, room, event, &texts::pickup_refused());
         }
         let events = runaway::pickup(&mut m, &author, true, now);
@@ -140,8 +140,7 @@ impl Bot {
         let author = event.pubkey.to_hex();
         let keys = self.monster_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
-        let resident =
-            self.spoke_recently(room, &author, now, event) && self.account_old_enough(&author, now);
+        let resident = self.spoke_recently(room, &author, now, event);
         if !resident || !matches!(m.location, Location::Visiting { .. }) {
             return self.reply(&keys, room, event, &texts::send_home_refused());
         }

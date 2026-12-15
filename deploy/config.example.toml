@@ -16,8 +16,8 @@ lab_room = "0000000000000000000000000000000000000000000000000000000000000000"
 # state_relays = ["wss://x.kojira.io", "wss://r.kojira.io", "wss://n.kojira.io", "wss://yabu.me"]
 # Room relay hints kept in total (public wss:// hosts only). Default:
 # relay_hints_max = 32
-# Rooms whose first history import may vouch for account age by created_at
-# during the bootstrap period. Empty (default) = the lab room only.
+# Rooms whose first history import keeps past speech at created_at (all
+# history, up to 500 messages) during the bootstrap period; watched from start. Empty (default) = the lab room only.
 # bootstrap_rooms = []
 # Bootstrap period in days from the database creation.
 # bootstrap_days = 7

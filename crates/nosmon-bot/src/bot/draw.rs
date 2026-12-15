@@ -46,7 +46,7 @@ impl Bot {
         }
     }
 
-    /// Keeps the id of a message from an old account received after the
+    /// Keeps the id of a message received after the
     /// deadline while the R window is still open.
     pub(crate) fn note_draw_message(&mut self, room: &str, event: &Event, at: u64) -> Result<()> {
         let Some(s) = self.world.seedings.get(room) else {
@@ -55,9 +55,6 @@ impl Bot {
         let open = s.draw_window_end().is_none_or(|end| at < end);
         // Also before the list is out: the window starts at the deadline.
         if at < s.book.deadline || !open {
-            return Ok(());
-        }
-        if !self.account_old_enough(&event.pubkey.to_hex(), at) {
             return Ok(());
         }
         self.record(Entry::DrawMessage {

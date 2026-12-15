@@ -39,11 +39,10 @@ fn lab_pickup_from_the_old_home_by_one_speaker() {
     let lab = k.lab.clone();
     let r = k.tell(&bob, &lab, &mpk, "おむかえ");
     assert!(r[0].contains("自分たちの部屋"), "{r:?}");
-    // A new account in the home room is refused.
+    // Someone who has not spoken in the home room is refused.
     let fresh = Keys::generate();
-    k.say(&fresh, &home, "かえってきて");
     let r = k.tell(&fresh, &home, &mpk, "おむかえ");
-    assert!(r[0].contains("7日以上前"), "{r:?}");
+    assert!(r[0].contains("話した人"), "{r:?}");
     assert!(matches!(location(&k, &id).1, Location::Lab { .. }));
 
     k.say(&bob, &home, "かえってきて");
