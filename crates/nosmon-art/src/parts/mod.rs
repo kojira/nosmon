@@ -11,3 +11,7 @@ pub mod eyes;
 pub mod face;
 pub mod mouth;
 pub mod shapes;
+pub mod elder;
+pub mod limbs;
+pub mod pattern;
+pub mod tail;
