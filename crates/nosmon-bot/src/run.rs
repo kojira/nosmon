@@ -79,6 +79,9 @@ pub(crate) struct Net {
     pub(crate) client: Client,
     pub(crate) introduced: Introduced,
     pub(crate) intro_tasks: Arc<Semaphore>,
+    /// Bootstrap rooms: their history import is not limited to the last
+    /// 7 days, so long-standing members can count as old accounts.
+    pub(crate) bootstrap: Arc<Vec<String>>,
     /// Bot output produced by background introductions.
     pub(crate) out_tx: tokio::sync::mpsc::UnboundedSender<Vec<Output>>,
 }
@@ -105,6 +108,7 @@ pub async fn serve(
         client,
         introduced: Arc::default(),
         intro_tasks: Arc::new(Semaphore::new(INTRO_TASKS)),
+        bootstrap: Arc::new(bootstrap.clone()),
         out_tx,
     };
     let mut notifications = net.client.notifications();

@@ -85,7 +85,8 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 ### Operational notes (known weaknesses)
 
 - Bootstrap: during the first `bootstrap_days` days, the first history
-  import of a room in `bootstrap_rooms` (default: the lab) trusts
+  import of a room in `bootstrap_rooms` (default: the lab; not limited to the
+  last 7 days, up to 500 messages) trusts
   `created_at` for account age (a failed history fetch does not count as
   the first import; the next try still is). Someone who posts backdated messages into
   such a room before the bot first reads it can make new accounts look old.

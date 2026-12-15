@@ -84,15 +84,16 @@ impl Net {
     }
 
     async fn fetch_history(&self, room: &str, id: EventId) -> Result<Vec<Event>> {
-        let since = Timestamp::from_secs(wall_now().saturating_sub(HISTORY_SECS));
-        let filters = vec![
-            Filter::new().kind(Kind::ChannelCreation).id(id),
-            Filter::new()
-                .kind(Kind::ChannelMessage)
-                .event(id)
-                .since(since)
-                .limit(HISTORY_LIMIT),
-        ];
+        let mut messages = Filter::new()
+            .kind(Kind::ChannelMessage)
+            .event(id)
+            .limit(HISTORY_LIMIT);
+        if !self.bootstrap.iter().any(|r| r == room) {
+            messages = messages.since(Timestamp::from_secs(
+                wall_now().saturating_sub(HISTORY_SECS),
+            ));
+        }
+        let filters = vec![Filter::new().kind(Kind::ChannelCreation).id(id), messages];
         let events = self
             .client
             .fetch_events(filters)
