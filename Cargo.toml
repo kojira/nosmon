@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nosmon-art", "crates/nosmon-core"]
+members = ["crates/nosmon-art", "crates/nosmon-core", "crates/nosmon-bot"]
 
 [workspace.package]
 edition = "2021"

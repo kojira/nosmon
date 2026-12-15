@@ -1,0 +1,46 @@
+//! `nosmon-bot check --config <file>` or `nosmon-bot keygen --out <dir>`.
+
+use std::path::PathBuf;
+
+use anyhow::{bail, Context, Result};
+use nosmon_bot::config::Config;
+use nosmon_bot::secrets::Secrets;
+
+const USAGE: &str =
+    "usage:\n  nosmon-bot check --config <config.toml>\n  nosmon-bot keygen --out <dir>";
+
+fn flag(args: &[String], name: &str) -> Option<PathBuf> {
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1))
+        .map(PathBuf::from)
+}
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("keygen") => {
+            let dir = flag(&args, "--out").context(USAGE)?;
+            let secrets = Secrets::generate();
+            let path = secrets.write_new(&dir)?;
+            println!("wrote {} (mode 600)", path.display());
+            println!("doctor pubkey: {}", secrets.doctor.public_key().to_hex());
+            Ok(())
+        }
+        Some("check") => {
+            let path = flag(&args, "--config").context(USAGE)?;
+            let config = Config::load(&path)?;
+            init_logging();
+            let secrets = Secrets::load(&config.key_file)?;
+            tracing::info!(doctor = %secrets.doctor.public_key(), "config and keys ok");
+            Ok(())
+        }
+        _ => bail!("{USAGE}"),
+    }
+}
+
+fn init_logging() {
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+}

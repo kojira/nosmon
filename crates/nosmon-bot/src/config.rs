@@ -1,0 +1,128 @@
+//! Bot settings read from a TOML file. Secrets live in a separate key file.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use serde::Deserialize;
+
+pub const DEFAULT_DOCTOR_NAME: &str = "のすのす博士";
+
+/// Addressable kind of the nosmon state event. 30831 was checked against the
+/// nostr-protocol/nips README and registry-of-kinds and is unused.
+pub const STATE_KIND: u16 = 30831;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    /// Relay URLs (ws:// or wss://).
+    pub relays: Vec<String>,
+    /// SQLite database and other state.
+    pub data_dir: PathBuf,
+    /// Path to the key file (permission 600).
+    pub key_file: PathBuf,
+    /// Game seconds per real second. 1.0 in production; large in tests.
+    #[serde(default = "one")]
+    pub time_scale: f64,
+    /// Blossom server base URL, e.g. https://blossom.example.
+    pub blossom_url: String,
+    /// Embedding service base URL (POST {url}/embed).
+    pub embed_url: String,
+    /// kind 40 event id (hex) of the lab room.
+    pub lab_room: String,
+    #[serde(default = "doctor_name")]
+    pub doctor_name: String,
+    /// Optional file with banned room ids, one per line (# comments).
+    #[serde(default)]
+    pub blocklist_file: Option<PathBuf>,
+    #[serde(default)]
+    pub topic: TopicConfig,
+    /// Commands one person may send per real minute.
+    #[serde(default = "five")]
+    pub commands_per_minute: u32,
+}
+
+/// Thresholds for the embedding topic scorer.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TopicConfig {
+    /// Best similarity must exceed this.
+    #[serde(default = "threshold")]
+    pub threshold: f32,
+    /// Best minus second best must be at least this.
+    #[serde(default = "margin")]
+    pub margin: f32,
+}
+
+impl Default for TopicConfig {
+    fn default() -> Self {
+        TopicConfig {
+            threshold: threshold(),
+            margin: margin(),
+        }
+    }
+}
+
+fn one() -> f64 {
+    1.0
+}
+fn five() -> u32 {
+    5
+}
+fn threshold() -> f32 {
+    0.45
+}
+fn margin() -> f32 {
+    0.03
+}
+fn doctor_name() -> String {
+    DEFAULT_DOCTOR_NAME.to_owned()
+}
+
+impl Config {
+    pub fn parse(text: &str) -> Result<Self> {
+        let c: Config = toml::from_str(text).context("invalid config")?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    pub fn load(path: &Path) -> Result<Self> {
+        let text = std::fs::read_to_string(path)
+            .with_context(|| format!("cannot read config {}", path.display()))?;
+        Self::parse(&text)
+    }
+
+    fn validate(&self) -> Result<()> {
+        anyhow::ensure!(!self.relays.is_empty(), "config: relays is empty");
+        anyhow::ensure!(
+            self.time_scale.is_finite() && self.time_scale > 0.0,
+            "config: time_scale must be > 0"
+        );
+        anyhow::ensure!(
+            self.lab_room.len() == 64 && hex::decode(&self.lab_room).is_ok(),
+            "config: lab_room must be a 64-char hex event id"
+        );
+        Ok(())
+    }
+
+    pub fn db_path(&self) -> PathBuf {
+        self.data_dir.join("nosmon.sqlite3")
+    }
+
+    /// Banned room ids from `blocklist_file` (missing file = empty list).
+    pub fn blocklist(&self) -> Vec<String> {
+        let Some(path) = &self.blocklist_file else {
+            return Vec::new();
+        };
+        std::fs::read_to_string(path)
+            .map(|t| parse_blocklist(&t))
+            .unwrap_or_default()
+    }
+}
+
+pub fn parse_blocklist(text: &str) -> Vec<String> {
+    text.lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim())
+        .filter(|l| !l.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
