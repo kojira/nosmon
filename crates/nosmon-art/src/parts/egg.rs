@@ -104,23 +104,22 @@ fn shell_pattern(svg: &mut Svg, p: ShellPattern, cx: f32, cy: f32, rx: f32, ry: 
     }
 }
 
-/// Cracks grow with warmth (0..=100): up to four zigzag cracks.
+/// One zigzag crack that runs in from the left edge and grows across the
+/// shell with warmth (0..=100). Below 10 warmth there is no crack.
 fn cracks(svg: &mut Svg, cx: f32, cy: f32, rx: f32, ry: f32, warmth: u8) {
-    let count = (warmth as usize).min(100) / 25;
-    let spots = [(-0.55, -0.15, 1.0), (0.35, -0.45, -1.0), (0.5, 0.2, -1.0), (-0.3, 0.45, 1.0)];
-    for &(fx, fy, dir) in spots.iter().take(count) {
-        let x = cx + rx * fx;
-        let y = cy + ry * fy;
-        let s = dir * 9.0;
-        let d = format!(
-            "M{} {}l{} -8l{} 10l{} -9l{} 8",
-            n(x),
-            n(y),
-            n(s),
-            n(s),
-            n(s),
-            n(s)
-        );
-        svg.line_c(&d, 4.0, OUTLINE);
+    let w = warmth.min(100) as f32 / 100.0;
+    if w < 0.1 {
+        return;
     }
+    let y = cy - ry * 0.12;
+    let left = cx - rx * 0.98;
+    let reach = rx * 1.96 * w;
+    let steps = ((reach / 11.0).ceil() as usize).max(2);
+    let mut d = format!("M{} {}", n(left), n(y));
+    for k in 1..=steps {
+        let x = left + reach * k as f32 / steps as f32;
+        let yy = if k % 2 == 0 { y } else { y - 9.0 };
+        d.push_str(&format!("L{} {}", n(x), n(yy)));
+    }
+    svg.line_c(&d, 4.0, OUTLINE);
 }

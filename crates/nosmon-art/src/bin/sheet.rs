@@ -1,13 +1,41 @@
-use nosmon_art::{render_svg, tile::tile_png, Build, Element, Genome, Stage, Types};
+//! Contact-sheet generator for checking the art direction.
+//!
+//! cargo run -p nosmon-art --release --bin sheet -- --seed 1 --stage adult --count 100 --out sheet.png
+//! Modes: random (default), stages, types, parts.
 
-fn main() {
-    let mut v = vec![];
-    for (i, e) in Element::ALL.iter().enumerate() {
-        for stage in [Stage::Egg, Stage::Larva, Stage::Adult] {
-            let g = Genome::from_seed(i as u64 + 40);
-            let t = Types { primary: *e, secondary: Some(Element::from_index(i + 3)) };
-            v.push(render_svg(&g, stage, Build::Clever, t, 50));
+use std::process::ExitCode;
+
+use nosmon_art::sheet::{self, SheetArgs};
+
+const USAGE: &str = "usage: sheet [--mode random|stages|types|parts] [--seed N] [--stage egg|larva|adult|elder]
+             [--type ELEMENT] [--build sturdy|nimble|clever|sulky] [--count N] [--cols N]
+             [--cell PX] --out FILE.png
+  random  COUNT creatures from SEED (stage/type/build random unless given)
+  stages  4x5 grid per stage: rows egg, larva, adult, elder
+  types   one column per element (12), rows egg/larva/adult/elder
+  parts   catalogue of eyes, brows, mouths and ears";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    let parsed = match SheetArgs::parse(&args) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: {e}\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    match sheet::write(&parsed) {
+        Ok(()) => {
+            println!("wrote {}", parsed.out);
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
         }
     }
-    std::fs::write("/tmp/nm-sheet.png", tile_png(&v, 6, 170).unwrap()).unwrap();
 }
