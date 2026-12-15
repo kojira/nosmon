@@ -20,6 +20,8 @@ fn flag(args: &[String], name: &str) -> Option<PathBuf> {
 }
 
 fn main() -> Result<()> {
+    // Both rustls backends are linked (nostr-sdk and ureq); pick one for wss.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("keygen") => {

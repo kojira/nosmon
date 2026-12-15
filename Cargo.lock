@@ -1316,6 +1316,7 @@ dependencies = [
  "nosmon-core",
  "nostr-sdk",
  "rusqlite",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",
