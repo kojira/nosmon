@@ -9,6 +9,7 @@ pub mod db;
 pub mod entry;
 pub mod intro;
 pub mod keys;
+pub mod lnurl;
 pub mod ratelimit;
 pub mod relay_hint;
 pub mod run;

@@ -54,6 +54,15 @@ impl Seeding {
     }
 }
 
+/// A zap the doctor asked for before seeding a room.
+#[derive(Debug, Clone)]
+pub struct SeedAsk {
+    pub room: String,
+    pub at: u64,
+    /// A zap to this ask already started seeding.
+    pub paid: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct MonsterEntry {
     pub monster: Monster,
@@ -64,6 +73,8 @@ pub struct MonsterEntry {
 #[derive(Debug, Default)]
 pub struct World {
     pub seedings: BTreeMap<String, Seeding>,
+    /// Doctor reply id → zap ask.
+    pub seed_asks: BTreeMap<String, SeedAsk>,
     pub monsters: BTreeMap<String, MonsterEntry>,
     pub stopped: BTreeSet<String>,
     pub dex: BTreeSet<String>,
@@ -103,6 +114,21 @@ impl World {
                         draw_messages: Vec::new(),
                     },
                 );
+            }
+            Entry::SeedAsked { room, ask, at, .. } => {
+                self.seed_asks.insert(
+                    ask.clone(),
+                    SeedAsk {
+                        room: room.clone(),
+                        at: *at,
+                        paid: false,
+                    },
+                );
+            }
+            Entry::SeedZapped { ask, .. } => {
+                if let Some(a) = self.seed_asks.get_mut(ask) {
+                    a.paid = true;
+                }
             }
             Entry::NameSubmitted {
                 room,
@@ -202,6 +228,7 @@ impl World {
             e.monster.shift_timers(offset);
             e.monster.times.last_tick_at += offset;
         }
+        self.seed_asks.values_mut().for_each(|a| a.at += offset);
         self.stopped_at = None;
     }
 

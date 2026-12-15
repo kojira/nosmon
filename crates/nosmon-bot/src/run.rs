@@ -30,7 +30,9 @@ pub async fn run(config: Config, secrets: Secrets) -> Result<()> {
     let clock = Arc::new(ScaledClock::resuming(config.time_scale, db.last_log_at()?));
     let (url, topic) = (config.embed_url.clone(), config.topic);
     let scorer = tokio::task::spawn_blocking(move || HybridScorer::connect(&url, topic)).await?;
-    let bot = Bot::new(config, secrets, db, clock, Box::new(scorer))?;
+    let provider = zap_provider(&config).await;
+    let mut bot = Bot::new(config, secrets, db, clock, Box::new(scorer))?;
+    bot.set_zap_provider(provider);
     let shared = Arc::new(Mutex::new(bot));
     let (stop_tx, stop_rx) = watch::channel(false);
     tokio::spawn(async move {
@@ -38,6 +40,31 @@ pub async fn run(config: Config, secrets: Secrets) -> Result<()> {
         let _ = stop_tx.send(true);
     });
     serve(shared, Duration::from_secs(60), stop_rx).await
+}
+
+/// Signer of the doctor's zap receipts, fetched once at start. Without it
+/// (no `doctor_lud16`, or the endpoint fails) seeding by zap is off.
+async fn zap_provider(config: &Config) -> Option<PublicKey> {
+    if config.seed_zap_sats == 0 {
+        return None;
+    }
+    let Some(lud16) = config.doctor_lud16.clone() else {
+        tracing::warn!("seed_zap_sats is set but doctor_lud16 is not: seeding is off");
+        return None;
+    };
+    let fetched =
+        tokio::task::spawn_blocking(move || crate::lnurl::fetch_zap_provider(&lud16)).await;
+    match fetched {
+        Ok(Ok(pk)) => Some(pk),
+        Ok(Err(e)) => {
+            tracing::warn!("zap provider unavailable, seeding is off: {e:#}");
+            None
+        }
+        Err(e) => {
+            tracing::warn!("zap provider task failed, seeding is off: {e}");
+            None
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -82,6 +109,7 @@ pub(crate) struct Net {
     /// Bootstrap rooms: their history import is not limited to the last
     /// 7 days, so long-standing members can count as old accounts.
     pub(crate) bootstrap: Arc<Vec<String>>,
+    pub(crate) doctor: PublicKey,
     /// Bot output produced by background introductions.
     pub(crate) out_tx: tokio::sync::mpsc::UnboundedSender<Vec<Output>>,
 }
@@ -94,9 +122,13 @@ pub async fn serve(
     tick_every: Duration,
     mut stop: watch::Receiver<bool>,
 ) -> Result<()> {
-    let (relays, bootstrap) = {
+    let (relays, bootstrap, doctor) = {
         let b = bot.lock().expect("bot lock");
-        (b.config.relays.clone(), b.config.bootstrap_room_list())
+        (
+            b.config.relays.clone(),
+            b.config.bootstrap_room_list(),
+            b.doctor.public_key(),
+        )
     };
     let client = Client::default();
     for r in &relays {
@@ -109,6 +141,7 @@ pub async fn serve(
         introduced: Arc::default(),
         intro_tasks: Arc::new(Semaphore::new(INTRO_TASKS)),
         bootstrap: Arc::new(bootstrap.clone()),
+        doctor,
         out_tx,
     };
     let mut notifications = net.client.notifications();
@@ -208,10 +241,18 @@ impl Net {
             .iter()
             .filter_map(|r| EventId::from_hex(r).ok())
             .collect();
-        let mut filters = vec![Filter::new()
-            .kind(Kind::ChannelMessage)
-            .pubkeys(pubkeys.iter().copied())
-            .since(since)];
+        let doctor = self.doctor;
+        let mut filters = vec![
+            Filter::new()
+                .kind(Kind::ChannelMessage)
+                .pubkeys(pubkeys.iter().copied())
+                .since(since),
+            // Zap receipts for the doctor (seeding paid by zap).
+            Filter::new()
+                .kind(Kind::ZapReceipt)
+                .pubkey(doctor)
+                .since(since),
+        ];
         if !ids.is_empty() {
             filters.push(
                 Filter::new()

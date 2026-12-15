@@ -60,6 +60,7 @@ impl Bot {
                     .set_room_creator(&event.id.to_hex(), &event.pubkey.to_hex())?;
             }
             Kind::ChannelMessage => self.handle_message(event)?,
+            Kind::ZapReceipt => self.handle_zap_receipt(event)?,
             _ => {}
         }
         Ok(())

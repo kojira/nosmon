@@ -34,13 +34,25 @@ impl Bot {
 
     /// kind 42 reply: NIP-10 marked e tags (root = room, reply = message) and p.
     pub(crate) fn reply(&mut self, keys: &Keys, room: &str, to: &Event, text: &str) -> Result<()> {
+        self.reply_id(keys, room, to, text).map(|_| ())
+    }
+
+    /// Like [`Bot::reply`]; returns the reply's event id (hex).
+    pub(crate) fn reply_id(
+        &mut self,
+        keys: &Keys,
+        room: &str,
+        to: &Event,
+        text: &str,
+    ) -> Result<String> {
         let b = EventBuilder::new(Kind::ChannelMessage, text)
             .tag(Tag::custom("e", [room, "", "root"]))
             .tag(Tag::custom("e", [to.id.to_hex().as_str(), "", "reply"]))
             .tag(Tag::public_key(to.pubkey));
         let e = sign(b, keys)?;
+        let id = e.id.to_hex();
         self.push(e);
-        Ok(())
+        Ok(id)
     }
 
     pub(crate) fn doctor_reply(&mut self, room: &str, to: &Event, text: &str) -> Result<()> {

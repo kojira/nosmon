@@ -14,6 +14,20 @@ pub enum Entry {
         at: u64,
         deadline: u64,
     },
+    /// The doctor asked for a zap to `ask` (its reply) before seeding `room`.
+    SeedAsked {
+        room: String,
+        ask: String,
+        by: String,
+        at: u64,
+    },
+    /// A verified zap to `ask` paid for seeding; the ask is used up.
+    SeedZapped {
+        ask: String,
+        sender: String,
+        msat: u64,
+        receipt: String,
+    },
     NameSubmitted {
         room: String,
         pubkey: String,

@@ -20,6 +20,7 @@ impl Bot {
         let author = event.pubkey.to_hex();
         let now = self.now();
         match parse_doctor(&event.content) {
+            DoctorCommand::Seed if self.config.seed_zap_sats > 0 => self.ask_seed_zap(room, event),
             DoctorCommand::Seed => {
                 let text = match self.seed_refusal(room, &author, now) {
                     Some(r) => texts::seed_refused(&r),
@@ -68,12 +69,20 @@ impl Bot {
         }
     }
 
-    fn seed_refusal(&self, room: &str, author: &str, now: u64) -> Option<SeedRefusal> {
+    /// Why `room` cannot get a new seeding right now, apart from speech.
+    pub(crate) fn room_refusal(&self, room: &str) -> Option<SeedRefusal> {
         if self.world.resident_of(room).is_some() {
             return Some(SeedRefusal::HasMonster);
         }
         if self.world.seedings.contains_key(room) {
             return Some(SeedRefusal::AlreadySeeding);
+        }
+        None
+    }
+
+    fn seed_refusal(&self, room: &str, author: &str, now: u64) -> Option<SeedRefusal> {
+        if let Some(r) = self.room_refusal(room) {
+            return Some(r);
         }
         let have = self
             .db

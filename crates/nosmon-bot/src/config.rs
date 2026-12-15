@@ -34,6 +34,10 @@ pub struct Config {
     /// Lightning address shown on the doctor's profile (zaps go there).
     #[serde(default)]
     pub doctor_lud16: Option<String>,
+    /// Sats to zap to the doctor's reply to start seeding. 0 = no zap;
+    /// seeding then needs 3 messages in the room in the last 7 days.
+    #[serde(default = "twenty_one")]
+    pub seed_zap_sats: u64,
     /// Optional file with banned room ids, one per line (# comments).
     #[serde(default)]
     pub blocklist_file: Option<PathBuf>,
@@ -86,6 +90,9 @@ fn five() -> u32 {
 }
 fn seven() -> u64 {
     7
+}
+fn twenty_one() -> u64 {
+    21
 }
 fn thirty_two() -> u32 {
     32

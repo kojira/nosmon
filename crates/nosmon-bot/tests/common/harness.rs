@@ -98,6 +98,7 @@ blossom_url = "{blossom_url}"
 embed_url = "{embed_url}"
 lab_room = "{lab}"
 state_relays = []
+seed_zap_sats = 0
 "#,
             data = dir.path().display()
         ))

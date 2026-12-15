@@ -160,3 +160,20 @@ pub fn doctor_about() -> String {
 pub fn lab_about(doctor: &str) -> String {
     format!("{doctor}の研究所。のすもんの研究をしている部屋。家出したのすもんや、迎えのないのすもんがここで暮らしているよ。")
 }
+
+pub fn seed_zap_ask(sats: u64) -> String {
+    format!("たねまきするには、この返事に {sats} sats を zap してね。zap が届いたら名前の受付を始めるよ（24時間有効）")
+}
+
+pub fn seed_zap_unavailable() -> String {
+    "いまは zap の確認ができないので、たねまきを受け付けていないよ。少ししてからもう一度たのんでね"
+        .into()
+}
+
+pub fn seed_zap_thanks() -> String {
+    "zap ありがとう！".into()
+}
+
+pub fn seed_zap_late(r: &SeedRefusal) -> String {
+    format!("zap ありがとう。でも、{}", seed_refused(r))
+}

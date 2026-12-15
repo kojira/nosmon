@@ -46,9 +46,15 @@ blossom_url = "{blossom}"
 embed_url = "http://127.0.0.1:9"
 lab_room = "{lab}"
 state_relays = []
+{zap}
 {extra}
 "#,
-        d = dir.display()
+        d = dir.display(),
+        zap = if extra.contains("seed_zap_sats") {
+            ""
+        } else {
+            "seed_zap_sats = 0"
+        }
     ))
     .unwrap()
 }

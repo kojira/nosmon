@@ -12,6 +12,7 @@ mod monster_cmd;
 mod publish;
 mod ticker;
 mod topics;
+mod zap_seed;
 
 pub use incoming::{channel_of, mentions};
 
@@ -75,6 +76,8 @@ pub struct Bot {
     /// Monster id → game time of the last state event.
     last_state_at: BTreeMap<String, Timestamp>,
     last_watch: Option<(Vec<String>, Vec<PublicKey>)>,
+    /// Signer of the zap receipts for the doctor's Lightning address.
+    zap_provider: Option<PublicKey>,
     out: Vec<Output>,
 }
 
@@ -108,6 +111,7 @@ impl Bot {
             created_at,
             last_state_at: BTreeMap::new(),
             last_watch: None,
+            zap_provider: None,
             out: Vec::new(),
         };
         bot.resume_after_downtime()?;
@@ -129,6 +133,11 @@ impl Bot {
         }
         self.refresh_watch();
         std::mem::take(&mut self.out)
+    }
+
+    /// Sets who signs the doctor's zap receipts (from its LNURL endpoint).
+    pub fn set_zap_provider(&mut self, provider: Option<PublicKey>) {
+        self.zap_provider = provider;
     }
 
     pub fn monster_keys(&self, id: &str) -> Keys {
