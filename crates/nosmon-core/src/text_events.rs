@@ -128,7 +128,7 @@ pub fn help_text(lang: Lang, m: Option<&Monster>) -> String {
     match m.map(|m| (m.stage, m.is_away())) {
         None => t(
             lang,
-            "博士へ：たねまき／なづけ <名前>／ずかん／ヘルプ".into(),
+            "わしに頼めるのは、たねまき／なづけ <名前>／ずかん／ヘルプ じゃ".into(),
             "Doctor: seed / name <name> / dex / help".into(),
         ),
         Some((Stage::Egg, _)) => t(
