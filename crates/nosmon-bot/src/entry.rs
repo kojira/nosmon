@@ -1,0 +1,74 @@
+//! Entries of the append-only change log. Replaying them rebuilds the world.
+
+use serde::{Deserialize, Serialize};
+
+use crate::snapshot::MonsterSnap;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Entry {
+    /// "たねまき" accepted; naming opens.
+    Seeded {
+        room: String,
+        by: String,
+        at: u64,
+        deadline: u64,
+    },
+    NameSubmitted {
+        room: String,
+        pubkey: String,
+        name: String,
+        at: u64,
+    },
+    NamingExtended {
+        room: String,
+        deadline: u64,
+    },
+    NamingCancelled {
+        room: String,
+    },
+    /// Candidate list and its hash H were published; waiting for R.
+    DrawPublished {
+        room: String,
+        list: String,
+        hash: String,
+    },
+    /// Name drawn with R; the egg exists from now on.
+    Born {
+        room: String,
+        r: String,
+        index: usize,
+        snap: MonsterSnap,
+    },
+    /// Full monster state after a change (care, tick events, hourly).
+    State {
+        cause: String,
+        snap: MonsterSnap,
+    },
+    /// One care, for rankings and evolution audits.
+    Care {
+        monster: String,
+        room: String,
+        pubkey: String,
+        command: String,
+        at: u64,
+        before: [u8; 6],
+        after: [u8; 6],
+    },
+    /// The room creator said "とめて".
+    Stopped {
+        room: String,
+        by: String,
+    },
+    /// Uploaded picture for a monster.
+    Picture {
+        monster: String,
+        sha256: String,
+        url: String,
+    },
+    /// A species was seen for the first time (図鑑).
+    Dex {
+        species: String,
+        at: u64,
+    },
+}

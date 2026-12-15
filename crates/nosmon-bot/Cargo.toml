@@ -11,6 +11,7 @@ nosmon-art = { path = "../nosmon-art" }
 nosmon-core = { path = "../nosmon-core" }
 anyhow = "1"
 hex = "0.4"
+rusqlite = { version = "0.32", features = ["bundled"] }
 hkdf = "0.12"
 nostr-sdk = "0.45"
 serde = { version = "1", features = ["derive"] }

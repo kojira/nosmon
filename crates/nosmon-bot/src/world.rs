@@ -1,0 +1,152 @@
+//! In-memory game state, rebuilt from the append-only log.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use nosmon_core::monster::Monster;
+use nosmon_core::naming::NamingBook;
+
+use crate::entry::Entry;
+
+/// Seeding state of a room before the monster exists.
+#[derive(Debug, Clone)]
+pub struct Seeding {
+    pub by: String,
+    pub book: NamingBook,
+    /// Set after the list and H are published; waiting for R.
+    pub draw: Option<(String, [u8; 32])>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MonsterEntry {
+    pub monster: Monster,
+    /// Last uploaded picture: (sha256 hex, url).
+    pub picture: Option<(String, String)>,
+}
+
+#[derive(Debug, Default)]
+pub struct World {
+    pub seedings: BTreeMap<String, Seeding>,
+    pub monsters: BTreeMap<String, MonsterEntry>,
+    pub stopped: BTreeSet<String>,
+    pub dex: BTreeSet<String>,
+}
+
+impl World {
+    pub fn replay(entries: &[Entry]) -> Self {
+        let mut w = World::default();
+        for e in entries {
+            w.apply(e);
+        }
+        w
+    }
+
+    /// Applies one log entry. Live code appends an entry and then calls this,
+    /// so live state and replayed state never diverge.
+    pub fn apply(&mut self, e: &Entry) {
+        match e {
+            Entry::Seeded {
+                room,
+                by,
+                at,
+                deadline,
+            } => {
+                let mut book = NamingBook::open(*at);
+                book.deadline = *deadline;
+                self.seedings.insert(
+                    room.clone(),
+                    Seeding {
+                        by: by.clone(),
+                        book,
+                        draw: None,
+                    },
+                );
+            }
+            Entry::NameSubmitted {
+                room,
+                pubkey,
+                name,
+                at,
+            } => {
+                if let Some(s) = self.seedings.get_mut(room) {
+                    let _ = s.book.submit(pubkey, name, *at);
+                }
+            }
+            Entry::NamingExtended { room, deadline } => {
+                if let Some(s) = self.seedings.get_mut(room) {
+                    s.book.extended = true;
+                    s.book.deadline = *deadline;
+                }
+            }
+            Entry::NamingCancelled { room } => {
+                self.seedings.remove(room);
+            }
+            Entry::DrawPublished { room, list, hash } => {
+                if let Some(s) = self.seedings.get_mut(room) {
+                    let mut h = [0u8; 32];
+                    if hex::decode_to_slice(hash, &mut h).is_ok() {
+                        s.draw = Some((list.clone(), h));
+                    }
+                }
+            }
+            Entry::Born { room, snap, .. } => {
+                self.seedings.remove(room);
+                if let Some(m) = snap.to_monster() {
+                    self.monsters.insert(
+                        m.id.clone(),
+                        MonsterEntry {
+                            monster: m,
+                            picture: None,
+                        },
+                    );
+                }
+            }
+            Entry::State { snap, .. } => {
+                if let (Some(m), Some(entry)) = (snap.to_monster(), self.monsters.get_mut(&snap.id))
+                {
+                    entry.monster = m;
+                }
+            }
+            Entry::Picture {
+                monster,
+                sha256,
+                url,
+            } => {
+                if let Some(entry) = self.monsters.get_mut(monster) {
+                    entry.picture = Some((sha256.clone(), url.clone()));
+                }
+            }
+            Entry::Stopped { room, .. } => {
+                self.stopped.insert(room.clone());
+            }
+            Entry::Dex { species, .. } => {
+                self.dex.insert(species.clone());
+            }
+            Entry::Care { .. } => {}
+        }
+    }
+
+    /// The monster whose home is `room` and that blocks new seeding there.
+    pub fn resident_of(&self, room: &str) -> Option<&MonsterEntry> {
+        self.monsters
+            .values()
+            .find(|e| e.monster.blocks_seeding_in(room))
+    }
+
+    /// Monsters currently located in `room` (residents and visitors).
+    pub fn in_room(&self, room: &str) -> Vec<&MonsterEntry> {
+        self.monsters
+            .values()
+            .filter(|e| e.monster.current_room() == room)
+            .collect()
+    }
+
+    /// Rooms that should be watched for kind 42: homes, visits, seedings.
+    pub fn watched_rooms(&self) -> BTreeSet<String> {
+        let mut v: BTreeSet<String> = self.seedings.keys().cloned().collect();
+        for e in self.monsters.values() {
+            v.insert(e.monster.home.clone());
+            v.insert(e.monster.current_room().to_owned());
+        }
+        v
+    }
+}
