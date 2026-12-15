@@ -7,7 +7,6 @@ pub fn doctor_svg() -> String {
 <circle cx="128" cy="128" r="118" fill="#eaf6fb"/>
 <path d="M28 256 C34 206 70 184 104 180 L152 180 C186 184 222 206 228 256 Z" fill="#fbfbf8" stroke="#9fb3bf" stroke-width="3"/>
 <path d="M104 180 L92 256 M152 180 L164 256" stroke="#9fb3bf" stroke-width="3" fill="none"/>
-<path d="M96 188 C84 200 78 214 80 230 M160 188 C172 200 178 214 176 230" stroke="#3b3b44" stroke-width="0" fill="none"/>
 <path d="M104 182 C98 196 96 210 98 222 L116 214 Z M152 182 C158 196 160 210 158 222 L140 214 Z" fill="#3b3b44"/>
 <rect x="166" y="214" width="36" height="26" rx="4" fill="#eef3f6" stroke="#9fb3bf" stroke-width="2"/>
 <ellipse cx="184" cy="210" rx="11" ry="14" fill="#f6e7b8" stroke="#c9a85a" stroke-width="2"/>
@@ -20,7 +19,6 @@ pub fn doctor_svg() -> String {
 <path d="M160 95 C178 95 194 95 204 94" stroke="#c48d44" stroke-width="2" fill="none"/>
 <circle cx="124" cy="82" r="15" fill="#ffffff" fill-opacity="0.6" stroke="#3f3f4c" stroke-width="3.5"/>
 <circle cx="150" cy="82" r="11" fill="#ffffff" fill-opacity="0.6" stroke="#3f3f4c" stroke-width="3.5"/>
-<path d="M139 82 L139 82" stroke="#3f3f4c" stroke-width="3.5"/>
 <path d="M109 80 C104 78 100 78 98 80" stroke="#3f3f4c" stroke-width="3" fill="none"/>
 <circle cx="126" cy="83" r="5.5" fill="#2c2a33"/>
 <circle cx="151" cy="83" r="4.5" fill="#2c2a33"/>
