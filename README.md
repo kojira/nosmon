@@ -45,6 +45,10 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
    the relays, Blossom server, embedding service URL and the lab room
    (a kind 40 event id). Check it with
    `nosmon-bot check --config ~/.config/nosmon/config.toml`.
+   To publish the doctor's profile and create the lab room (kind 40), run
+   `nosmon-bot setup --config ~/.config/nosmon/config.toml --create-lab <name>`
+   and put the printed room id into `lab_room`. Without `--create-lab` it only
+   republishes the profile.
 4. Start the embedding service (see `tools/embed-server/README.md`). If it is
    down, the bot falls back to keyword scoring.
 5. Run `nosmon-bot run --config ~/.config/nosmon/config.toml`, or use

@@ -108,9 +108,17 @@ impl Config {
     }
 
     pub fn load(path: &Path) -> Result<Self> {
+        let c = Self::load_unchecked(path)?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    /// Reads the config without checking it (for `setup`, which runs
+    /// before the lab room exists).
+    pub fn load_unchecked(path: &Path) -> Result<Self> {
         let text = std::fs::read_to_string(path)
             .with_context(|| format!("cannot read config {}", path.display()))?;
-        Self::parse(&text)
+        toml::from_str(&text).context("invalid config")
     }
 
     fn validate(&self) -> Result<()> {

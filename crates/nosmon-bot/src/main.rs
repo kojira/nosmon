@@ -9,7 +9,8 @@ use nosmon_bot::secrets::Secrets;
 const USAGE: &str = "usage:
   nosmon-bot run --config <config.toml>
   nosmon-bot check --config <config.toml>
-  nosmon-bot keygen --out <dir>";
+  nosmon-bot keygen --out <dir>
+  nosmon-bot setup --config <config.toml> [--create-lab <name>]";
 
 fn flag(args: &[String], name: &str) -> Option<PathBuf> {
     args.iter()
@@ -36,6 +37,39 @@ fn main() -> Result<()> {
             let secrets = Secrets::load(&config.key_file)?;
             let rt = tokio::runtime::Runtime::new()?;
             rt.block_on(nosmon_bot::run::run(config, secrets))
+        }
+        Some("setup") => {
+            let path = flag(&args, "--config").context(USAGE)?;
+            let config = Config::load_unchecked(&path)?;
+            init_logging();
+            let secrets = Secrets::load(&config.key_file)?;
+            let lab = args
+                .iter()
+                .position(|a| a == "--create-lab")
+                .and_then(|i| args.get(i + 1))
+                .map(|name| {
+                    (
+                        name.clone(),
+                        nosmon_bot::texts::lab_about(&config.doctor_name),
+                    )
+                });
+            let options = nosmon_bot::setup::SetupOptions {
+                relays: config.relays.clone(),
+                doctor_name: config.doctor_name.clone(),
+                about: nosmon_bot::texts::doctor_about(),
+                picture: None,
+                lab,
+            };
+            let rt = tokio::runtime::Runtime::new()?;
+            let lab_id = rt.block_on(nosmon_bot::setup::setup(&secrets, &options))?;
+            println!(
+                "doctor profile published: {}",
+                secrets.doctor.public_key().to_hex()
+            );
+            if let Some(id) = lab_id {
+                println!("lab room created: {id}");
+            }
+            Ok(())
         }
         Some("check") => {
             let path = flag(&args, "--config").context(USAGE)?;

@@ -13,6 +13,7 @@ pub mod ratelimit;
 pub mod relay_hint;
 pub mod run;
 pub mod secrets;
+pub mod setup;
 pub mod snapshot;
 pub mod texts;
 pub mod topic;
