@@ -1,0 +1,19 @@
+# systemd --user unit for nosmon-bot.
+# Copy to ~/.config/systemd/user/nosmon-bot.service, then:
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now nosmon-bot
+# %h is your home directory.
+[Unit]
+Description=nosmon bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/nosmon-bot run --config %h/.config/nosmon/config.toml
+Environment=RUST_LOG=info
+Restart=on-failure
+RestartSec=10
+UMask=0077
+
+[Install]
+WantedBy=default.target

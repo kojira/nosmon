@@ -1,0 +1,16 @@
+# nosmon-bot configuration. Copy to ~/.config/nosmon/config.toml.
+relays = ["wss://relay.example"]
+data_dir = "/home/YOU/.local/share/nosmon"
+key_file = "/home/YOU/.config/nosmon/keys/keys.toml"
+blossom_url = "https://blossom.example"
+embed_url = "http://127.0.0.1:8711"
+# kind 40 event id (hex) of the lab room.
+lab_room = "0000000000000000000000000000000000000000000000000000000000000000"
+# Optional:
+# doctor_name = "のすのす博士"
+# blocklist_file = "/home/YOU/.config/nosmon/blocklist.txt"
+# commands_per_minute = 5
+# time_scale = 1.0
+# [topic]
+# threshold = 0.45
+# margin = 0.03
