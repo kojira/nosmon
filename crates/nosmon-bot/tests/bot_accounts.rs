@@ -150,3 +150,27 @@ fn failed_history_fetch_leaves_the_first_import_for_the_retry() {
     assert_eq!(k.bot.db.speech_count(&lab, &pk, 0).unwrap(), 2);
     assert!(k.bot.db.is_ingested(&lab).unwrap());
 }
+
+#[test]
+fn bootstrap_rooms_are_watched_from_the_start() {
+    use nosmon_bot::bot::Output;
+    let mut k = Kit::new();
+    let room = "ab".repeat(32);
+    let extra = format!("bootstrap_rooms = [\"{room}\"]");
+    let config = common::kit::config(k.dir.path(), &k.lab, &k.blossom, &extra);
+    let db = nosmon_bot::db::Db::open(&config.db_path()).unwrap();
+    let secrets = nosmon_bot::secrets::Secrets::parse(&k.secrets).unwrap();
+    k.bot = nosmon_bot::bot::Bot::new(
+        config,
+        secrets,
+        db,
+        k.clock.clone(),
+        Box::new(nosmon_core::topic::KeywordScorer),
+    )
+    .unwrap();
+    let watched = k.bot.drain().into_iter().find_map(|o| match o {
+        Output::Watch { rooms, .. } => Some(rooms),
+        _ => None,
+    });
+    assert!(watched.unwrap().contains(&room));
+}

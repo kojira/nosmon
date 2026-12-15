@@ -163,6 +163,7 @@ impl Bot {
     fn refresh_watch(&mut self) {
         let mut rooms: Vec<String> = self.world.watched_rooms().into_iter().collect();
         rooms.push(self.config.lab_room.clone());
+        rooms.extend(self.config.bootstrap_room_list());
         rooms.sort();
         rooms.dedup();
         rooms.retain(|r| !self.room_blocked(r));
