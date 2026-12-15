@@ -15,10 +15,17 @@ cargo run -p nosmon-art --release --bin sheet -- --seed 1 --stage adult --count 
 ```
 
 Other layouts: `--mode stages` (4×5 per stage), `--mode types` (12 elements ×
-4 stages) and `--mode parts` (eyes, brows, mouths, ears). See `--help`.
+4 stages) and `--mode parts` (eyes, brows, mouths, ears). Add
+`--lineage ostrich` for the ostrich line (larvae show the neck hint). See
+`--help`.
 
 Library entry points: `Genome::from_seed`, `render_svg(genome, stage, build,
-types, warmth)` and `render_png(svg, size)` (512 or 128).
+lineage, types, warmth, hint)` and `render_png(svg, size)` (512 or 128).
+`Lineage` is `Standard` or `Ostrich`; `hint` shows the ostrich sign on larvae.
+
+Element ornaments go through `parts::ornament_plan`: each ornament takes named
+slots (top, sides, back, low, ground, wrap), primary ornaments come first,
+the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 
 ## License
 
