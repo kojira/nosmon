@@ -10,4 +10,3 @@ description = "Deterministic genome -> SVG -> PNG renderer for nosmon creatures"
 rand = { version = "0.9", default-features = false }
 rand_chacha = "0.9"
 resvg = { version = "0.51", default-features = false }
-tiny-skia = "0.12"
