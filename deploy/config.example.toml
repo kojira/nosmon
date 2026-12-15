@@ -11,6 +11,14 @@ lab_room = "0000000000000000000000000000000000000000000000000000000000000000"
 # blocklist_file = "/home/YOU/.config/nosmon/blocklist.txt"
 # commands_per_minute = 5
 # time_scale = 1.0
+# Extra relays that also get the state event (room relay hints are added
+# automatically). Default:
+# state_relays = ["wss://x.kojira.io", "wss://yabu.me"]
+# Rooms whose first history import may vouch for account age by created_at
+# during the bootstrap period. Empty (default) = the lab room only.
+# bootstrap_rooms = []
+# Bootstrap period in days from the database creation.
+# bootstrap_days = 7
 # [topic]
 # threshold = 0.45
 # margin = 0.03

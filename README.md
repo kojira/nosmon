@@ -59,9 +59,32 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - Monster state is published as addressable kind 30831 (`d` = monster id) on
   change and hourly; profiles are kind 0 with `bot: true`. Pictures (512px
   PNG) are uploaded to Blossom signed by the monster key, only when changed.
+- Times are receipt times. An account counts as 7 days old 7 days after the
+  bot first received something from it; messages whose `created_at` is more
+  than 10 minutes off the receipt time count for nothing. "Spoke before"
+  (liveliness) means before the current 30-minute window.
+- Normal stop (SIGTERM / Ctrl-C) logs every monster's state and the stop
+  time; at the next start every timer and naming deadline moves later by
+  the downtime. Messages are scored for topics on a separate thread (first
+  500 characters, keyword fallback when the queue is full); a failed picture
+  upload is not retried for 30 minutes.
+- State events also go to the rooms' relay hints and `state_relays`.
 - Moderation: 5 commands per person per minute (extra ones are ignored); the
   room creator can say 「とめて」 to the doctor to stop the bot in that room;
   rooms listed in `blocklist_file` are ignored.
+
+### Operational notes (known weaknesses)
+
+- Bootstrap: during the first `bootstrap_days` days, the first history
+  import of a room in `bootstrap_rooms` (default: the lab) trusts
+  `created_at` for account age. Someone who posts backdated messages into
+  such a room before the bot first reads it can make new accounts look old.
+  Keep the list short and start the bot soon after creating the database.
+- Name draw: R is the hash of the ids of the messages received in the 10
+  minutes after the deadline. If only one person speaks in that window, they
+  can regenerate their message (new id) until the draw picks the name they
+  want. Encourage the room to chat at the deadline; the debut message shows
+  R and the ids so anyone can check it.
 
 ### Tests
 
