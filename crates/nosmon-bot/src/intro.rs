@@ -74,15 +74,8 @@ impl Net {
                 }
                 held
             };
-            let list = history.unwrap_or_default();
-            let out = call(&bot, move |b| {
-                b.ingest_history(&room, &list)?;
-                for e in &held {
-                    b.handle_event(e)?;
-                }
-                Ok(())
-            })
-            .await;
+            let list = history.ok();
+            let out = call(&bot, move |b| b.finish_intro(&room, list.as_deref(), &held)).await;
             if let Ok(out) = out {
                 let _ = net.out_tx.send(out);
             }

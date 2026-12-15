@@ -77,7 +77,8 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 
 - Bootstrap: during the first `bootstrap_days` days, the first history
   import of a room in `bootstrap_rooms` (default: the lab) trusts
-  `created_at` for account age. Someone who posts backdated messages into
+  `created_at` for account age (a failed history fetch does not count as
+  the first import; the next try still is). Someone who posts backdated messages into
   such a room before the bot first reads it can make new accounts look old.
   Keep the list short and start the bot soon after creating the database.
 - Name draw: R is the hash of the ids of the messages received in the 10

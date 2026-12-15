@@ -227,13 +227,23 @@ impl Db {
         Ok(v as u64)
     }
 
-    /// Marks the first history ingest of `room`; false when done before.
-    pub fn mark_ingested(&self, room: &str) -> Result<bool> {
-        let n = self.conn.execute(
+    /// True once a history import of `room` has succeeded.
+    pub fn is_ingested(&self, room: &str) -> Result<bool> {
+        let n: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM ingested WHERE room = ?1",
+            params![room],
+            |r| r.get(0),
+        )?;
+        Ok(n > 0)
+    }
+
+    /// Records a successful history import of `room`.
+    pub fn mark_ingested(&self, room: &str) -> Result<()> {
+        self.conn.execute(
             "INSERT OR IGNORE INTO ingested (room) VALUES (?1)",
             params![room],
         )?;
-        Ok(n == 1)
+        Ok(())
     }
 
     /// Adds a relay hint for `room`, keeping at most `max` per room.

@@ -66,6 +66,24 @@ impl Bot {
         now < self.created_at + self.config.bootstrap_days * DAY
     }
 
+    /// End of a room introduction: imports `history` when the fetch
+    /// succeeded (`None` = failed: nothing is imported and the room stays
+    /// not ingested), then handles the live events held meanwhile.
+    pub fn finish_intro(
+        &mut self,
+        room: &str,
+        history: Option<&[Event]>,
+        held: &[Event],
+    ) -> anyhow::Result<()> {
+        if let Some(list) = history {
+            self.ingest_history(room, list)?;
+        }
+        for e in held {
+            self.handle_event(e)?;
+        }
+        Ok(())
+    }
+
     /// Past messages of `room` fetched when the room is first seen. Only
     /// who and when are kept; commands are left to the live subscription.
     ///
@@ -76,7 +94,7 @@ impl Bot {
     /// within 10 minutes of now, at the receipt time.
     pub fn ingest_history(&mut self, room: &str, events: &[Event]) -> anyhow::Result<()> {
         let now = self.now();
-        let first = self.db.mark_ingested(room)?;
+        let first = !self.db.is_ingested(room)?;
         let trusted = first
             && self.in_bootstrap(now)
             && self.config.bootstrap_room_list().iter().any(|r| r == room);
@@ -108,6 +126,8 @@ impl Bot {
             self.db.note_account(&pk, if trusted { at } else { now })?;
             self.db.record_speech(room, &pk, at, "[]")?;
         }
+        // Only a finished import counts; a failed one leaves `first` for the retry.
+        self.db.mark_ingested(room)?;
         Ok(())
     }
 }

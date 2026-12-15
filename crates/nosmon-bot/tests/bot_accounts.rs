@@ -128,3 +128,25 @@ fn future_dated_messages_are_not_speech() {
     let pk = owner.public_key().to_hex();
     assert_eq!(k.bot.db.speech_count(&room, &pk, 0).unwrap(), 1);
 }
+
+#[test]
+fn failed_history_fetch_leaves_the_first_import_for_the_retry() {
+    let mut k = Kit::new();
+    let lab = k.lab.clone();
+    let (old, live) = (Keys::generate(), Keys::generate());
+    // The fetch failed: nothing is imported, held live events are handled.
+    let held = Kit::message(&live, &lab, "いま", 0);
+    k.bot.finish_intro(&lab, None, &[held]).unwrap();
+    let pk = live.public_key().to_hex();
+    assert_eq!(k.bot.db.speech_count(&lab, &pk, 0).unwrap(), 1);
+    assert!(!k.bot.db.is_ingested(&lab).unwrap());
+    // The retry succeeds and is the first import: created_at is trusted.
+    let past = |n| Kit::message(&old, &lab, n, -10 * DAY as i64);
+    let hist = vec![past("むかし"), past("むかしむかし")];
+    k.bot.finish_intro(&lab, Some(&hist), &[]).unwrap();
+    let pk = old.public_key().to_hex();
+    let first = k.bot.db.first_seen(&pk).unwrap().unwrap();
+    assert!(first + 9 * DAY < k.now(), "trusted on the first import");
+    assert_eq!(k.bot.db.speech_count(&lab, &pk, 0).unwrap(), 2);
+    assert!(k.bot.db.is_ingested(&lab).unwrap());
+}
