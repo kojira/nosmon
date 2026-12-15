@@ -16,6 +16,15 @@ pub struct Anchors {
     /// Ellipse approximating the head, used to seat ears and head ornaments.
     pub head_c: Pt,
     pub head_r: Pt,
+    /// Centre of the torso, used for body-side ornaments. Equals `head_c`
+    /// for one-piece bodies; differs when the head sits on a neck.
+    pub torso_c: Pt,
+    /// Lowest point of the torso. Equals `ground` unless the body stands on
+    /// long legs.
+    pub torso_bottom: f32,
+    /// Extra scale for ornaments seated on the head (small heads get
+    /// smaller head ornaments).
+    pub head_ornament_scale: f32,
     /// Arm roots (left, right).
     pub shoulders: [Pt; 2],
     /// Leg roots (left, right).

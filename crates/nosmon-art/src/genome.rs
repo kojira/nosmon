@@ -21,6 +21,9 @@ variants! { Arms { None, Nub, Long, Wings, Flippers, Claws, RoboArm } }
 variants! { Legs { None, Stubby, Long, TailOnly, FourLegs, Flippers, Treads } }
 variants! { Tail { None, Short, Curly, Fluffy, Lightning, Fish, Devil, Stripe } }
 variants! { ElderTrait { Beard, BushyBrows, Cane, Faded } }
+variants! { NeckLength { Short, Mid, Long } }
+variants! { Plumage { Sparse, Fluffy, Lush } }
+variants! { LegThickness { Thin, Mid, Thick } }
 
 /// All inherited traits. Build-dependent choices (body/arms/legs) are resolved
 /// by [`Genome::adult_frame`] so the genes stay fixed while the build shifts
@@ -47,6 +50,10 @@ pub struct Genome {
     pub legs: Legs,
     pub tail: Tail,
     pub elder_trait: ElderTrait,
+    /// Ostrich lineage only: neck length, feather volume, leg thickness.
+    pub neck: NeckLength,
+    pub plumage: Plumage,
+    pub leg_thickness: LegThickness,
 }
 
 fn pick<T: Copy>(rng: &mut ChaCha8Rng, all: &[T]) -> T {
@@ -75,6 +82,10 @@ impl Genome {
             legs: pick(&mut rng, Legs::ALL),
             tail: pick(&mut rng, Tail::ALL),
             elder_trait: pick(&mut rng, ElderTrait::ALL),
+            // Drawn last so genes rolled before the ostrich line stay stable.
+            neck: pick(&mut rng, NeckLength::ALL),
+            plumage: pick(&mut rng, Plumage::ALL),
+            leg_thickness: pick(&mut rng, LegThickness::ALL),
         }
     }
 

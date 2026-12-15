@@ -13,6 +13,12 @@ variants! {
 }
 
 variants! {
+    /// Evolution line, independent of [`Build`]. `Standard` is the original
+    /// blob silhouette; more lines (snake, bird, ...) can be appended later.
+    Lineage { Standard, Ostrich }
+}
+
+variants! {
     /// The 12 elements.
     Element { Grass, Thunder, Water, Fire, Wind, Earth, Flying, Robo, Ice, Light, Dark, Normal }
 }
