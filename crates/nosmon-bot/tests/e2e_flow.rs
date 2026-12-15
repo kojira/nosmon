@@ -7,13 +7,13 @@ use nosmon_art::Stage;
 use nosmon_core::clock::{HOUR, MINUTE};
 use nostr_sdk::prelude::*;
 
-use common::harness::{old_user, say, tell, Harness};
+use common::harness::{say, tell, Harness};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn seed_name_draw_hatch_care_status() {
     let h = Harness::start().await;
     let c = &h.client;
-    let (alice, bob, carol) = (old_user(c).await, old_user(c).await, old_user(c).await);
+    let (alice, bob, carol) = (h.old_user(), h.old_user(), h.old_user());
     let room = common::harness::create_room(c, &alice, "room-a").await;
     for i in 0..3 {
         say(c, &alice, &room, &format!("おはよう {i}")).await;

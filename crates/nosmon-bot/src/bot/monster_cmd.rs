@@ -24,8 +24,11 @@ impl Bot {
         let keys = self.monster_keys(id);
         let author = event.pubkey.to_hex();
         let cmd = parse_monster(&event.content);
+        if matches!(m.location, Location::Lab { .. }) && cmd == MonsterCommand::Pickup {
+            // From any room: decided by the room the speaker is in.
+            return self.lab_pickup(id, room, event);
+        }
         if m.current_room() != room {
-            // Pickup at the lab may come from another room's resident.
             return self.reply(&keys, room, event, &texts::not_here(&m.name));
         }
         let kind = match &cmd {
@@ -113,15 +116,7 @@ impl Bot {
         let keys = self.monster_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let home_speaker = self.spoke_recently(&m.home, &author, now);
-        if matches!(m.location, Location::Lab { .. }) && !home_speaker {
-            // Another room adopts the monster from the lab.
-            if self.world.resident_of(room).is_none() && room != self.config.lab_room {
-                runaway::adopt_from_lab(&mut m, room);
-                return self.commit_moves(id, m, &[], "adopted");
-            }
-            return self.reply(&keys, room, event, &texts::pickup_refused());
-        }
-        if !home_speaker {
+        if !home_speaker || !self.account_old_enough(&author, now) {
             return self.reply(&keys, room, event, &texts::pickup_refused());
         }
         let events = runaway::pickup(&mut m, &author, true, now);
@@ -145,7 +140,8 @@ impl Bot {
         let author = event.pubkey.to_hex();
         let keys = self.monster_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
-        let resident = self.spoke_recently(room, &author, now);
+        let resident =
+            self.spoke_recently(room, &author, now) && self.account_old_enough(&author, now);
         if !resident || !matches!(m.location, Location::Visiting { .. }) {
             return self.reply(&keys, room, event, &texts::send_home_refused());
         }

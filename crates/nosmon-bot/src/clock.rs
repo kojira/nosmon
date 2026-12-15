@@ -34,6 +34,13 @@ impl ScaledClock {
         }
     }
 
+    /// Clock for a restart: game time never goes back behind the log
+    /// (`last_logged`), even in fast-forward test mode.
+    pub fn resuming(scale: f64, last_logged: Option<Timestamp>) -> Self {
+        let start = wall_now().max(last_logged.unwrap_or(0));
+        Self::starting_at(start, scale)
+    }
+
     /// Jumps the game clock forward (fast-forward tests).
     pub fn advance(&self, secs: u64) {
         self.offset.fetch_add(secs, Ordering::SeqCst);
@@ -56,6 +63,16 @@ impl Clock for ScaledClock {
         let real = self.start_real.elapsed().as_secs_f64();
         self.start_game + (real * self.scale) as u64 + self.offset.load(Ordering::SeqCst)
     }
+}
+
+/// Events whose `created_at` differs from the receipt time by more than
+/// this are not counted as speech (neither for care nor for liveliness).
+pub const MAX_SKEW: u64 = 10 * 60;
+
+/// True when `created_at` (wall seconds) is more than [`MAX_SKEW`] away
+/// from now in either direction.
+pub fn skewed(created_at: Timestamp) -> bool {
+    wall_now().abs_diff(created_at) > MAX_SKEW
 }
 
 pub fn wall_now() -> Timestamp {

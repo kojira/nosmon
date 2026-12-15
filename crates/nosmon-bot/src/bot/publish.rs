@@ -17,6 +17,8 @@ use crate::texts;
 
 /// Hourly state refresh (game time).
 pub const STATE_REFRESH: u64 = nosmon_core::clock::HOUR;
+/// After a failed picture upload, no new try for this long (wall seconds).
+pub const UPLOAD_RETRY_AFTER: u64 = 30 * 60;
 
 fn sign(builder: EventBuilder, keys: &Keys) -> Result<Event> {
     Ok(builder
@@ -70,6 +72,14 @@ impl Bot {
         if self.looks.get(id) == Some(&key) {
             return Ok(current.map(|p| p.1).unwrap_or_default());
         }
+        let fallback = current.clone().map(|p| p.1).unwrap_or_default();
+        if self
+            .upload_retry_at
+            .get(id)
+            .is_some_and(|&t| wall_now() < t)
+        {
+            return Ok(fallback);
+        }
         let png = render_monster_png(&entry.monster)?;
         let hash = sha256_hex(&png);
         if let Some((sha, url)) = &current {
@@ -91,7 +101,9 @@ impl Bot {
             }
             Err(e) => {
                 tracing::warn!(monster = id, "picture upload failed: {e:#}");
-                Ok(current.map(|p| p.1).unwrap_or_default())
+                self.upload_retry_at
+                    .insert(id.to_owned(), wall_now() + UPLOAD_RETRY_AFTER);
+                Ok(fallback)
             }
         }
     }
@@ -129,9 +141,11 @@ impl Bot {
         let room = self.core_room(m.current_room(), now);
         let live = room.liveliness(now, &self.counts_fn(m.current_room(), now));
         let content = state_content(&m, live, &picture, now).to_json();
-        let mut b = EventBuilder::new(Kind::Custom(STATE_KIND), content)
-            .tag(Tag::identifier(id))
-            .tag(Tag::custom("e", [m.home.as_str()]));
+        let mut b = EventBuilder::new(Kind::Custom(STATE_KIND), content).tag(Tag::identifier(id));
+        // At the lab the old home is released: only the lab is tagged.
+        if !matches!(m.location, Location::Lab { .. }) {
+            b = b.tag(Tag::custom("e", [m.home.as_str()]));
+        }
         if let Location::Visiting { room, .. } | Location::Lab { room, .. } = &m.location {
             b = b.tag(Tag::custom("e", [room.as_str(), "", "visiting"]));
         }
@@ -140,9 +154,22 @@ impl Bot {
             .tag(Tag::hashtag("nosmon"));
         let keys = self.monster_keys(id);
         let e = sign(b, &keys)?;
-        self.push(e);
+        let relays = self.state_relays(&m);
+        self.out.push(Output::PublishAlso(Box::new(e), relays));
         self.last_state_at.insert(id.to_owned(), now);
         Ok(())
+    }
+
+    /// Extra relays for the state event: hints of the rooms the monster is
+    /// tied to plus the configured state relays.
+    fn state_relays(&self, m: &nosmon_core::monster::Monster) -> Vec<String> {
+        let mut v = self.config.state_relays.clone();
+        for room in [m.home.as_str(), m.current_room()] {
+            v.extend(self.db.room_relays(room).unwrap_or_default());
+        }
+        v.sort();
+        v.dedup();
+        v
     }
 
     /// Saves the monster snapshot and publishes the state event.

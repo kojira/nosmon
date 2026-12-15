@@ -31,6 +31,16 @@ impl CommandLimiter {
         q.push_back(now);
         true
     }
+
+    /// Forgets people with no command in the last minute.
+    pub fn purge(&mut self, now: u64) {
+        self.hits
+            .retain(|_, q| q.back().is_some_and(|&t| t + WINDOW > now));
+    }
+
+    pub fn tracked(&self) -> usize {
+        self.hits.len()
+    }
 }
 
 /// "Unknown command" help goes to the same person at most once a minute.
@@ -48,5 +58,14 @@ impl OncePerMinute {
                 true
             }
         }
+    }
+
+    /// Forgets people whose minute has passed.
+    pub fn purge(&mut self, now: u64) {
+        self.last.retain(|_, t| *t + WINDOW > now);
+    }
+
+    pub fn tracked(&self) -> usize {
+        self.last.len()
     }
 }

@@ -11,7 +11,7 @@ use nosmon_bot::world::World;
 use nosmon_core::clock::{HOUR, MINUTE};
 use nostr_sdk::prelude::*;
 
-use common::harness::{create_room, old_user, publish, say, tell, Harness};
+use common::harness::{create_room, publish, say, tell, Harness};
 
 fn replies_to(h: &Harness, ids: &[EventId]) -> usize {
     let hex: Vec<String> = ids.iter().map(|i| i.to_hex()).collect();
@@ -33,7 +33,7 @@ fn replies_to(h: &Harness, ids: &[EventId]) -> usize {
 async fn rate_limit_late_stop_and_replay() {
     let h = Harness::start().await;
     let c = &h.client;
-    let (owner, other) = (old_user(c).await, old_user(c).await);
+    let (owner, other) = (h.old_user(), h.old_user());
     let room = create_room(c, &owner, "room-c").await;
     say(c, &owner, &room, "はじめまして").await;
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -47,7 +47,7 @@ async fn rate_limit_late_stop_and_replay() {
     assert_eq!(replies_to(&h, &ids), 5);
 
     // Only the creator can stop the bot in a room.
-    let stranger = old_user(c).await;
+    let stranger = h.old_user();
     let ask = tell(c, &stranger, &room, &h.doctor, "とめて").await;
     let r = h.reply_to(&h.doctor, &ask).await;
     assert!(r.content.contains("作った人"), "{}", r.content);
@@ -67,7 +67,7 @@ async fn rate_limit_late_stop_and_replay() {
     let ask = tell(c, &owner, &room2, &h.doctor, "たねまき").await;
     h.reply_to(&h.doctor, &ask).await;
     // `other` used up its commands this minute; someone else names it.
-    let namer = old_user(c).await;
+    let namer = h.old_user();
     let ask = tell(c, &namer, &room2, &h.doctor, "なづけ おそ").await;
     h.reply_to(&h.doctor, &ask).await;
     h.advance(6 * HOUR + MINUTE).await;

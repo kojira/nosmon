@@ -1,13 +1,13 @@
 //! Routing of incoming kind 40/41/42 events.
 
 use anyhow::Result;
-use nosmon_core::topic::skip_topic;
-use nosmon_core::types::{element_key, TypeScores};
-use nostr_sdk::prelude::{Event, Kind, PublicKey, ToBech32};
+use nostr_sdk::prelude::{Event, Kind, PublicKey, RelayUrl, ToBech32};
 
 use super::Bot;
 use crate::clock::wall_now;
-use crate::entry::Entry;
+
+/// Relay hints kept per room.
+const ROOM_RELAYS_MAX: u32 = 3;
 
 /// Channel (kind 40 id) a kind 42 belongs to: the `root` e tag, else the first e tag.
 pub fn channel_of(event: &Event) -> Option<String> {
@@ -23,6 +23,20 @@ pub fn channel_of(event: &Event) -> Option<String> {
         .map(|t| t[1].clone())
 }
 
+/// Relay hint (third field) of the room's e tag, when it is a valid URL.
+pub fn room_hint_of(event: &Event, room: &str) -> Option<String> {
+    event
+        .tags
+        .iter()
+        .map(|t| t.as_slice())
+        .find(|t| {
+            t.first().map(String::as_str) == Some("e") && t.get(1).map(String::as_str) == Some(room)
+        })
+        .and_then(|t| t.get(2))
+        .and_then(|u| RelayUrl::parse(u).ok())
+        .map(|u| u.to_string())
+}
+
 /// True when `pk` is mentioned by a p tag or a `nostr:npub…` in the text.
 pub fn mentions(event: &Event, pk: &PublicKey) -> bool {
     if event.tags.public_keys().any(|p| p == *pk) {
@@ -34,7 +48,7 @@ pub fn mentions(event: &Event, pk: &PublicKey) -> bool {
 }
 
 impl Bot {
-    /// Handles one live event from a relay.
+    /// Handles one live event from a relay (signature already checked).
     pub fn handle_event(&mut self, event: &Event) -> Result<()> {
         if !self.db.mark_seen(&event.id.to_hex(), self.now())? {
             return Ok(());
@@ -50,25 +64,10 @@ impl Bot {
         Ok(())
     }
 
-    /// Past messages of a room (fetched when the room is first seen): only
-    /// who and when are kept. Commands are skipped here and left to the live
-    /// subscription so they are answered exactly once.
-    pub fn handle_history(&mut self, event: &Event) -> Result<()> {
-        if event.kind != Kind::ChannelMessage || self.is_bot(&event.pubkey) {
-            return Ok(());
+    pub(crate) fn note_room_hint(&self, room: &str, event: &Event) {
+        if let Some(url) = room_hint_of(event, room) {
+            let _ = self.db.add_room_relay(room, &url, ROOM_RELAYS_MAX);
         }
-        if self.is_command(event) {
-            return Ok(());
-        }
-        if !self.db.mark_seen(&event.id.to_hex(), self.now())? {
-            return Ok(());
-        }
-        if let Some(room) = channel_of(event) {
-            let at = self.clock.game_time_of(event.created_at.as_secs());
-            self.db
-                .record_speech(&room, &event.pubkey.to_hex(), at, "[]")?;
-        }
-        Ok(())
     }
 
     fn handle_message(&mut self, event: &Event) -> Result<()> {
@@ -78,19 +77,17 @@ impl Bot {
         if self.room_blocked(&room) || self.is_bot(&event.pubkey) {
             return Ok(());
         }
-        let now = self.now();
+        self.note_received(&event.pubkey);
+        self.note_room_hint(&room, event);
         let author = event.pubkey.to_hex();
-        let at = self.clock.game_time_of(event.created_at.as_secs()).min(now);
-        let points = self.score_topic(&room, &author, event, now)?;
-        self.db.record_speech(&room, &author, at, &points)?;
-
-        if self
-            .world
-            .seedings
-            .get(&room)
-            .is_some_and(|s| s.draw.is_some())
-        {
-            self.finish_draw(&room, event)?;
+        let command = self.is_command(event);
+        // Backdated or future-dated messages are not counted as speech.
+        if let Some(at) = self.speech_time(event) {
+            let row = self.db.record_speech(&room, &author, at, "[]")?;
+            if !command {
+                self.queue_topic(row, &room, &author, &event.content, at)?;
+            }
+            self.note_draw_message(&room, event, at)?;
         }
 
         let doctor = self.doctor.public_key();
@@ -115,49 +112,8 @@ impl Bot {
     }
 
     /// Mentions the doctor or a monster.
-    fn is_command(&self, event: &Event) -> bool {
+    pub(crate) fn is_command(&self, event: &Event) -> bool {
         mentions(event, &self.doctor.public_key())
             || self.monster_by_pk.keys().any(|pk| mentions(event, pk))
-    }
-
-    /// Topic points for monsters in `room`; returns them as JSON for the
-    /// speech row. The text is only borrowed here and never stored.
-    fn score_topic(&mut self, room: &str, author: &str, event: &Event, now: u64) -> Result<String> {
-        let ids: Vec<String> = self
-            .world
-            .in_room(room)
-            .iter()
-            .map(|e| e.monster.id.clone())
-            .collect();
-        let doctor = self.doctor.public_key();
-        let is_command =
-            mentions(event, &doctor) || self.monster_by_pk.keys().any(|pk| mentions(event, pk));
-        if ids.is_empty() || is_command || skip_topic(&event.content) {
-            return Ok("[]".into());
-        }
-        let mut gained = TypeScores::default();
-        self.topic_limiter.apply(
-            self.scorer.as_ref(),
-            author,
-            &event.content,
-            now,
-            &mut gained,
-        );
-        let mut pairs = Vec::new();
-        for &e in nosmon_art::Element::ALL {
-            let pts = gained.get(e);
-            if pts <= 0.0 {
-                continue;
-            }
-            pairs.push((element_key(e), pts));
-            for id in &ids {
-                self.record(Entry::Topic {
-                    monster: id.clone(),
-                    element: element_key(e).to_owned(),
-                    points: pts,
-                })?;
-            }
-        }
-        Ok(serde_json::to_string(&pairs)?)
     }
 }

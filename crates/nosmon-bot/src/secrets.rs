@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::{bail, Context, Result};
 use nostr_sdk::prelude::{FromBech32, Keys, SecretKey, ToBech32};
 use serde::Deserialize;
+use zeroize::Zeroize;
 
 pub const KEY_FILE_NAME: &str = "keys.toml";
 
@@ -19,7 +20,7 @@ struct KeyFile {
     master_seed: String,
 }
 
-/// Loaded secrets.
+/// Loaded secrets. The master seed is wiped from memory on drop.
 pub struct Secrets {
     pub doctor: Keys,
     pub master_seed: [u8; 32],
@@ -34,6 +35,19 @@ impl fmt::Debug for Secrets {
     }
 }
 
+impl Drop for Secrets {
+    fn drop(&mut self) {
+        self.master_seed.zeroize();
+    }
+}
+
+impl Drop for KeyFile {
+    fn drop(&mut self) {
+        self.doctor_nsec.zeroize();
+        self.master_seed.zeroize();
+    }
+}
+
 impl Secrets {
     pub fn parse(text: &str) -> Result<Self> {
         // toml errors may quote the offending line; drop the detail.
@@ -41,8 +55,11 @@ impl Secrets {
         let sk = SecretKey::from_bech32(&f.doctor_nsec)
             .map_err(|_| anyhow::anyhow!("key file: doctor_nsec is not a valid nsec"))?;
         let mut master_seed = [0u8; 32];
-        hex::decode_to_slice(f.master_seed.trim(), &mut master_seed)
-            .map_err(|_| anyhow::anyhow!("key file: master_seed must be 64 hex chars"))?;
+        let decoded = hex::decode_to_slice(f.master_seed.trim(), &mut master_seed);
+        if decoded.is_err() {
+            master_seed.zeroize();
+            bail!("key file: master_seed must be 64 hex chars");
+        }
         Ok(Secrets {
             doctor: Keys::new(sk),
             master_seed,
@@ -52,9 +69,11 @@ impl Secrets {
     /// Reads the key file, refusing it unless only the owner can read it.
     pub fn load(path: &Path) -> Result<Self> {
         check_mode(path)?;
-        let text = std::fs::read_to_string(path)
+        let mut text = std::fs::read_to_string(path)
             .with_context(|| format!("cannot read key file {}", path.display()))?;
-        Self::parse(&text)
+        let parsed = Self::parse(&text);
+        text.zeroize();
+        parsed
     }
 
     /// Fresh random keys (for `keygen` and tests).

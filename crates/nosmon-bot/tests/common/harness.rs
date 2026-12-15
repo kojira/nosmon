@@ -45,17 +45,6 @@ pub async fn publish(client: &Client, e: Event) -> Event {
     e
 }
 
-/// A throwaway user whose account looks 8 days old.
-pub async fn old_user(client: &Client) -> Keys {
-    let k = Keys::generate();
-    let e = EventBuilder::new(Kind::TextNote, "hello")
-        .custom_created_at(Timestamp::from_secs(wall_now() - 8 * DAY))
-        .finalize(&k)
-        .unwrap();
-    publish(client, e).await;
-    k
-}
-
 pub async fn create_room(client: &Client, owner: &Keys, name: &str) -> String {
     let e = EventBuilder::new(Kind::ChannelCreation, format!("{{\"name\":\"{name}\"}}"))
         .finalize(owner)
@@ -108,6 +97,7 @@ time_scale = {SCALE}
 blossom_url = "{blossom_url}"
 embed_url = "{embed_url}"
 lab_room = "{lab}"
+state_relays = []
 "#,
             data = dir.path().display()
         ))
@@ -226,6 +216,16 @@ lab_room = "{lab}"
 
     pub fn monster_pk(&self, id: &str) -> PublicKey {
         self.bot.lock().unwrap().monster_keys(id).public_key()
+    }
+
+    /// A throwaway user the bot has known for 8 days (written straight to
+    /// the account table; the real paths are tested in e2e_accounts).
+    pub fn old_user(&self) -> Keys {
+        let k = Keys::generate();
+        let b = self.bot.lock().unwrap();
+        let at = b.now() - 8 * DAY;
+        b.db.note_account(&k.public_key().to_hex(), at).unwrap();
+        k
     }
 
     pub fn stop(&self) {

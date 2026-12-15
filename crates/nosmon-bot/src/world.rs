@@ -7,6 +7,9 @@ use nosmon_core::naming::NamingBook;
 
 use crate::entry::Entry;
 
+/// R is built from messages received in this window after the deadline.
+pub const DRAW_WINDOW: u64 = 10 * 60;
+
 /// Seeding state of a room before the monster exists.
 #[derive(Debug, Clone)]
 pub struct Seeding {
@@ -14,6 +17,41 @@ pub struct Seeding {
     pub book: NamingBook,
     /// Set after the list and H are published; waiting for R.
     pub draw: Option<(String, [u8; 32])>,
+    /// (event id, receipt time) of messages in the R window.
+    pub draw_messages: Vec<(String, u64)>,
+}
+
+impl Seeding {
+    /// End of the R window: 10 minutes after the deadline, or, when nothing
+    /// was said then, 10 minutes after the first later message.
+    pub fn draw_window_end(&self) -> Option<u64> {
+        let deadline = self.book.deadline;
+        let first = self
+            .draw_messages
+            .iter()
+            .map(|(_, t)| *t)
+            .filter(|t| *t >= deadline)
+            .min()?;
+        let start = if first < deadline + DRAW_WINDOW {
+            deadline
+        } else {
+            first
+        };
+        Some(start + DRAW_WINDOW)
+    }
+
+    /// Ids in the R window, sorted (hex ascending).
+    pub fn draw_ids(&self) -> Vec<String> {
+        let end = self.draw_window_end().unwrap_or(0);
+        let mut ids: Vec<String> = self
+            .draw_messages
+            .iter()
+            .filter(|(_, t)| *t >= self.book.deadline && *t < end)
+            .map(|(i, _)| i.clone())
+            .collect();
+        ids.sort();
+        ids
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -31,6 +69,8 @@ pub struct World {
     pub dex: BTreeSet<String>,
     /// Care times per room (for choosing a runaway destination).
     pub care_times: BTreeMap<String, Vec<u64>>,
+    /// Game time of the last normal shutdown.
+    pub stopped_at: Option<u64>,
 }
 
 impl World {
@@ -60,6 +100,7 @@ impl World {
                         by: by.clone(),
                         book,
                         draw: None,
+                        draw_messages: Vec::new(),
                     },
                 );
             }
@@ -123,6 +164,15 @@ impl World {
             Entry::Dex { species, .. } => {
                 self.dex.insert(species.clone());
             }
+            Entry::DrawMessage { room, id, at } => {
+                if let Some(s) = self.seedings.get_mut(room) {
+                    if !s.draw_messages.iter().any(|(i, _)| i == id) {
+                        s.draw_messages.push((id.clone(), *at));
+                    }
+                }
+            }
+            Entry::Shutdown { at } => self.stopped_at = Some(*at),
+            Entry::Resumed { at, stopped_at } => self.resume(*at, *stopped_at),
             Entry::Care { room, at, .. } => {
                 self.care_times.entry(room.clone()).or_default().push(*at);
             }
@@ -137,6 +187,22 @@ impl World {
                 }
             }
         }
+    }
+
+    /// Skips bot downtime: monster timers and naming deadlines move later.
+    fn resume(&mut self, at: u64, stopped_at: u64) {
+        let offset = at.saturating_sub(stopped_at);
+        for s in self.seedings.values_mut() {
+            s.book.opened_at += offset;
+            s.book.deadline += offset;
+            s.draw_messages.iter_mut().for_each(|(_, t)| *t += offset);
+        }
+        for e in self.monsters.values_mut() {
+            // Time between the last tick and the stop is still ticked later.
+            e.monster.shift_timers(offset);
+            e.monster.times.last_tick_at += offset;
+        }
+        self.stopped_at = None;
     }
 
     /// The monster whose home is `room` and that blocks new seeding there.

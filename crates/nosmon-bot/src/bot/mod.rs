@@ -2,11 +2,16 @@
 //! and returns signed events to publish. Runs on its own thread; network
 //! I/O to relays lives in `run`.
 
+mod accounts;
 mod doctor;
+mod draw;
 mod incoming;
+mod lab;
+mod lifecycle;
 mod monster_cmd;
 mod publish;
 mod ticker;
+mod topics;
 
 pub use incoming::{channel_of, mentions};
 
@@ -15,7 +20,6 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use nosmon_core::clock::{Clock, Timestamp, DAY};
-use nosmon_core::room::{Room, LIVELY_WINDOW};
 use nosmon_core::topic::{TopicLimiter, TopicScorer};
 use nostr_sdk::prelude::{Event, Keys, PublicKey};
 
@@ -27,6 +31,7 @@ use crate::entry::Entry;
 use crate::keys::monster_keys;
 use crate::ratelimit::{CommandLimiter, OncePerMinute};
 use crate::secrets::Secrets;
+use crate::topic_queue::{TopicQueue, TOPIC_QUEUE_LEN};
 use crate::world::World;
 
 pub const ACCOUNT_MIN_AGE: u64 = 7 * DAY;
@@ -35,6 +40,9 @@ pub const ACCOUNT_MIN_AGE: u64 = 7 * DAY;
 #[derive(Debug, Clone)]
 pub enum Output {
     Publish(Box<Event>),
+    /// Publish to the normal relays and also to these extra relays
+    /// (state events: room relay hints and the configured state relays).
+    PublishAlso(Box<Event>, Vec<String>),
     /// Watch these rooms (kind 42/41/40) and mentions of these pubkeys.
     Watch {
         rooms: Vec<String>,
@@ -45,11 +53,12 @@ pub enum Output {
 pub struct Bot {
     pub config: Config,
     pub doctor: Keys,
-    master: [u8; 32],
+    /// Holds the master seed; wiped when the bot is dropped.
+    secrets: Secrets,
     pub db: Db,
     pub world: World,
     pub clock: Arc<ScaledClock>,
-    scorer: Box<dyn TopicScorer + Send>,
+    topics: TopicQueue,
     topic_limiter: TopicLimiter,
     limiter: CommandLimiter,
     help_once: OncePerMinute,
@@ -59,6 +68,10 @@ pub struct Bot {
     monster_by_pk: HashMap<PublicKey, String>,
     /// Monster id → look key of the last uploaded picture.
     looks: HashMap<String, String>,
+    /// Monster id → wall time before which no new upload is tried.
+    upload_retry_at: HashMap<String, Timestamp>,
+    /// Game time the database was created (start of the bootstrap period).
+    created_at: Timestamp,
     /// Monster id → game time of the last state event.
     last_state_at: BTreeMap<String, Timestamp>,
     last_watch: Option<(Vec<String>, Vec<PublicKey>)>,
@@ -75,30 +88,29 @@ impl Bot {
     ) -> Result<Self> {
         let world = World::replay(&db.entries()?);
         let blocklist = config.blocklist().into_iter().collect();
+        let created_at = db.meta_once("created_at", clock.now())?;
         let mut bot = Bot {
             limiter: CommandLimiter::new(config.commands_per_minute),
             blossom: BlossomClient::new(&config.blossom_url),
             config,
-            doctor: secrets.doctor,
-            master: secrets.master_seed,
+            doctor: secrets.doctor.clone(),
+            secrets,
             db,
             world,
             clock,
-            scorer,
+            topics: TopicQueue::start(scorer, TOPIC_QUEUE_LEN),
             topic_limiter: TopicLimiter::default(),
             help_once: OncePerMinute::default(),
             blocklist,
             monster_by_pk: HashMap::new(),
             looks: HashMap::new(),
+            upload_retry_at: HashMap::new(),
+            created_at,
             last_state_at: BTreeMap::new(),
             last_watch: None,
             out: Vec::new(),
         };
-        let now = bot.now();
-        // Time while the bot was stopped is not counted.
-        for entry in bot.world.monsters.values_mut() {
-            entry.monster.resume(now);
-        }
+        bot.resume_after_downtime()?;
         let ids: Vec<String> = bot.world.monsters.keys().cloned().collect();
         for id in ids {
             bot.register_monster(&id);
@@ -112,12 +124,15 @@ impl Bot {
 
     /// Takes everything produced since the last call.
     pub fn drain(&mut self) -> Vec<Output> {
+        if let Err(e) = self.drain_topics() {
+            tracing::warn!("topic: {e:#}");
+        }
         self.refresh_watch();
         std::mem::take(&mut self.out)
     }
 
     pub fn monster_keys(&self, id: &str) -> Keys {
-        monster_keys(&self.master, id)
+        monster_keys(&self.secrets.master_seed, id)
     }
 
     fn register_monster(&mut self, id: &str) {
@@ -145,39 +160,6 @@ impl Bot {
         self.blocklist.contains(room) || self.world.stopped.contains(room)
     }
 
-    /// Account known for at least 7 days.
-    fn account_old_enough(&self, pk: &str, now: Timestamp) -> bool {
-        self.db
-            .first_seen(pk)
-            .ok()
-            .flatten()
-            .is_some_and(|t| t + ACCOUNT_MIN_AGE <= now)
-    }
-
-    /// Recent speech of `room` as a core `Room` (only who and when).
-    fn core_room(&self, room: &str, now: Timestamp) -> Room {
-        let mut r = Room::new(room);
-        let since = now.saturating_sub(LIVELY_WINDOW);
-        for (pk, at) in self.db.recent_speech(room, since).unwrap_or_default() {
-            r.record(&pk, at);
-        }
-        r.last_message_at = self.db.last_speech_at(room).ok().flatten();
-        r
-    }
-
-    /// Who counts toward liveliness: old accounts that spoke in the room before.
-    fn counts_fn(&self, room: &str, now: Timestamp) -> impl Fn(&str) -> bool + '_ {
-        let room = room.to_owned();
-        move |pk: &str| {
-            self.account_old_enough(pk, now) && self.db.speech_count(&room, pk, 0).unwrap_or(0) > 0
-        }
-    }
-
-    fn spoke_recently(&self, room: &str, pk: &str, now: Timestamp) -> bool {
-        let since = now.saturating_sub(ACCOUNT_MIN_AGE);
-        self.db.speech_count(room, pk, since).unwrap_or(0) > 0
-    }
-
     fn refresh_watch(&mut self) {
         let mut rooms: Vec<String> = self.world.watched_rooms().into_iter().collect();
         rooms.push(self.config.lab_room.clone());
@@ -195,11 +177,5 @@ impl Bot {
             });
             self.last_watch = Some(next);
         }
-    }
-
-    /// Account activity reported by the network layer (oldest event seen).
-    pub fn account_seen(&mut self, pk: &PublicKey, wall: Timestamp) {
-        let at = self.clock.game_time_of(wall);
-        let _ = self.db.note_account(&pk.to_hex(), at);
     }
 }

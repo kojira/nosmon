@@ -131,7 +131,7 @@ pub fn list_hash(list: &str) -> [u8; 32] {
     Sha256::digest(list.as_bytes()).into()
 }
 
-/// index = SHA256(H ‖ R) mod n, where R is the 32-byte event id and the
+/// index = SHA256(H ‖ R) mod n, where R comes from [`combine_r`] and the
 /// digest is read as a big-endian integer.
 pub fn draw_index(h: &[u8; 32], r: &[u8; 32], n: usize) -> usize {
     assert!(n > 0, "draw needs at least one candidate");
@@ -143,6 +143,18 @@ pub fn draw_index(h: &[u8; 32], r: &[u8; 32], n: usize) -> usize {
     digest
         .iter()
         .fold(0u128, |acc, &b| (acc * 256 + b as u128) % n) as usize
+}
+
+/// R = SHA256 of the 32-byte event ids of the messages in the R window
+/// (the 10 minutes after the deadline), concatenated in ascending order.
+pub fn combine_r(ids: &[[u8; 32]]) -> [u8; 32] {
+    let mut sorted = ids.to_vec();
+    sorted.sort();
+    let mut hasher = Sha256::new();
+    for id in &sorted {
+        hasher.update(id);
+    }
+    hasher.finalize().into()
 }
 
 /// Parses a 64-char hex event id into bytes.

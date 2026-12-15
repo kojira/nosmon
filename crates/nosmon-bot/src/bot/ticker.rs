@@ -1,4 +1,5 @@
-//! The 1-minute tick: naming deadlines, decay, stages, runaway, hourly state.
+//! The 1-minute tick: naming deadlines and draws, decay, stages, runaway,
+//! hourly state.
 
 use anyhow::Result;
 use nosmon_core::clock::DAY;
@@ -17,6 +18,11 @@ impl Bot {
     /// Advances the game to "now". Call about once a minute.
     pub fn tick(&mut self) -> Result<()> {
         let now = self.now();
+        self.drain_topics()?;
+        self.purge_limiters();
+        for room in self.draws_due(now) {
+            self.finish_draw(&room)?;
+        }
         let due: Vec<String> = self
             .world
             .seedings
@@ -141,16 +147,15 @@ impl Bot {
         choose_destination(&m.home, &candidates, &self.config.lab_room)
     }
 
-    /// nevent of a channel with the configured relays as hints.
+    /// nevent of a channel with its relay hints and the configured relays.
     fn nevent(&self, room: &str) -> String {
         let Ok(id) = EventId::from_hex(room) else {
             return room.to_owned();
         };
-        let relays = self
-            .config
-            .relays
-            .iter()
-            .filter_map(|r| RelayUrl::parse(r).ok());
+        let mut hints = self.db.room_relays(room).unwrap_or_default();
+        hints.extend(self.config.relays.iter().cloned());
+        hints.dedup();
+        let relays = hints.into_iter().filter_map(|r| RelayUrl::parse(&r).ok());
         Nip19Event::new(id)
             .relays(relays)
             .to_bech32()

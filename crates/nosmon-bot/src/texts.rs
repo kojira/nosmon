@@ -67,7 +67,7 @@ pub fn candidates(list: &[&Candidate], remaining: u64) -> String {
 
 pub fn draw_published(list: &str, hash: &str) -> String {
     format!(
-        "名前の受付を締め切ったよ。候補の一覧（作成順、pubkey<TAB>名前）：\n{list}\nH = {hash}\nこのあと最初にこの部屋で発言されたメッセージの id を R として、SHA256(H‖R) mod 件数 で決めるよ"
+        "名前の受付を締め切ったよ。候補の一覧（作成順、pubkey<TAB>名前）：\n{list}\nH = {hash}\nこれから10分間にこの部屋で出た発言（7日以上前からのアカウント）の event id を小さい順につなげて SHA256 したものを R として、SHA256(H‖R) mod 件数 で決めるよ。10分間に発言がなければ、次の発言から10分間を使うよ"
     )
 }
 
@@ -79,9 +79,19 @@ pub fn naming_cancelled() -> String {
     "名前の候補が集まらなかったので、種まきはなかったことにするね".into()
 }
 
-pub fn born(name: &str, r: &str, index: usize, count: usize) -> String {
+/// Event ids used for R: all of them when few, else the first and last.
+fn r_ids(ids: &[String]) -> String {
+    match (ids.first(), ids.last()) {
+        (Some(first), Some(last)) if ids.len() > 5 => format!("{first} … {last}"),
+        _ => ids.join(", "),
+    }
+}
+
+pub fn born(name: &str, r: &str, ids: &[String], index: usize, count: usize) -> String {
     format!(
-        "R = {r}、{count}件の候補から {} 番目が選ばれたよ。名前は「{name}」！ たまごが生まれた。みんなで「あたためる」してね",
+        "R = {r}（{}件の発言から：{}）、{count}件の候補から {} 番目が選ばれたよ。名前は「{name}」！ たまごが生まれた。みんなで「あたためる」してね",
+        ids.len(),
+        r_ids(ids),
         index + 1
     )
 }
@@ -111,6 +121,26 @@ pub fn pickup_counted(name: &str, have: usize, need: usize) -> String {
 
 pub fn pickup_refused() -> String {
     "おむかえできるのは、元の部屋で直近7日に話した人だけだよ".into()
+}
+
+pub fn lab_pickup_from_room() -> String {
+    "研究所からのおむかえは、自分たちの部屋で言ってね".into()
+}
+
+pub fn lab_pickup_refused() -> String {
+    "おむかえできるのは、この部屋で直近7日に話した人（7日以上前からのアカウント）だけだよ".into()
+}
+
+pub fn room_taken(name: &str) -> String {
+    format!("この部屋にはもうほかののすもんがいるから、{name}は来られないよ")
+}
+
+pub fn adopt_counted(name: &str, have: usize, need: usize) -> String {
+    format!("{name}をこの部屋にむかえたい人：{have}人／{need}人")
+}
+
+pub fn adopted(name: &str) -> String {
+    format!("{name}は研究所から新しいおうちに引っこしてきた！ これからよろしくね")
 }
 
 pub fn send_home_counted(name: &str, have: usize, need: usize) -> String {

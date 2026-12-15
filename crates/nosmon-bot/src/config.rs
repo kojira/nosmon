@@ -39,6 +39,16 @@ pub struct Config {
     /// Commands one person may send per real minute.
     #[serde(default = "five")]
     pub commands_per_minute: u32,
+    /// Extra relays that also get the state event (design §9).
+    #[serde(default = "state_relays")]
+    pub state_relays: Vec<String>,
+    /// Rooms whose first history import may vouch for account age by
+    /// `created_at` during the bootstrap period. Empty = the lab only.
+    #[serde(default)]
+    pub bootstrap_rooms: Vec<String>,
+    /// Length of the bootstrap period from the database creation, in days.
+    #[serde(default = "seven")]
+    pub bootstrap_days: u64,
 }
 
 /// Thresholds for the embedding topic scorer.
@@ -67,6 +77,12 @@ fn one() -> f64 {
 }
 fn five() -> u32 {
     5
+}
+fn seven() -> u64 {
+    7
+}
+fn state_relays() -> Vec<String> {
+    vec!["wss://x.kojira.io".into(), "wss://yabu.me".into()]
 }
 fn threshold() -> f32 {
     0.45
@@ -102,6 +118,15 @@ impl Config {
             "config: lab_room must be a 64-char hex event id"
         );
         Ok(())
+    }
+
+    /// Rooms trusted during the bootstrap period.
+    pub fn bootstrap_room_list(&self) -> Vec<String> {
+        if self.bootstrap_rooms.is_empty() {
+            vec![self.lab_room.clone()]
+        } else {
+            self.bootstrap_rooms.clone()
+        }
     }
 
     pub fn db_path(&self) -> PathBuf {

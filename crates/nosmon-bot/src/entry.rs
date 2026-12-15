@@ -77,4 +77,21 @@ pub enum Entry {
         species: String,
         at: u64,
     },
+    /// A message id that goes into R (sent in the 10 minutes after the
+    /// naming deadline).
+    DrawMessage {
+        room: String,
+        id: String,
+        at: u64,
+    },
+    /// The bot stopped normally (SIGTERM / Ctrl-C) at game time `at`.
+    Shutdown {
+        at: u64,
+    },
+    /// The bot started again at `at`; the time since `stopped_at` is not
+    /// counted by any timer.
+    Resumed {
+        at: u64,
+        stopped_at: u64,
+    },
 }

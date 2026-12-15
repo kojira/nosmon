@@ -7,13 +7,13 @@ use nosmon_core::clock::{HOUR, MINUTE};
 use nosmon_core::monster::Location;
 use nostr_sdk::prelude::*;
 
-use common::harness::{create_room, old_user, say, tell, Harness};
+use common::harness::{create_room, say, tell, Harness};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn neglect_runaway_and_pickup() {
     let h = Harness::start().await;
     let c = &h.client;
-    let (alice, bob, carol) = (old_user(c).await, old_user(c).await, old_user(c).await);
+    let (alice, bob, carol) = (h.old_user(), h.old_user(), h.old_user());
     let room = create_room(c, &alice, "room-b").await;
     for i in 0..3 {
         say(c, &alice, &room, &format!("やあ {i}")).await;
