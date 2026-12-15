@@ -1,0 +1,35 @@
+# Care effects (design §6). Status deltas are applied then clamped to 0..100.
+# `toilet_reset` sets toilet to 0 before deltas. Types get `type_points` each.
+type_points = 2.0
+night_points = 1.0
+morning_points = 1.0
+
+[warm]
+warmth = 20.0
+types = ["fire"]
+
+[feed]
+hunger = 25.0
+toilet = 10.0
+hp = 2
+
+[snack]
+hunger = 10.0
+mood = 15.0
+plumpness = 1
+
+[toilet]
+toilet_reset = true
+clean = 10.0
+types = ["earth"]
+
+[bath]
+clean = 40.0
+mood = -5.0
+types = ["water"]
+
+[play]
+mood = 20.0
+hunger = -10.0
+spd = 2
+types = ["wind"]

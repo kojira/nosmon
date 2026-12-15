@@ -49,7 +49,7 @@ pub fn lookup_food(word: Option<&str>) -> FoodEffect {
         return normal;
     };
     let w = fold(word);
-    match t.food.iter().find(|row| row.words.iter().any(|x| *x == w)) {
+    match t.food.iter().find(|row| row.words.contains(&w)) {
         Some(row) => FoodEffect {
             types: row
                 .types
