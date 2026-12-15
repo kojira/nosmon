@@ -88,7 +88,12 @@ fn thirty_two() -> u32 {
     32
 }
 fn state_relays() -> Vec<String> {
-    vec!["wss://x.kojira.io".into(), "wss://yabu.me".into()]
+    vec![
+        "wss://x.kojira.io".into(),
+        "wss://r.kojira.io".into(),
+        "wss://n.kojira.io".into(),
+        "wss://yabu.me".into(),
+    ]
 }
 fn threshold() -> f32 {
     0.45

@@ -13,7 +13,7 @@ lab_room = "0000000000000000000000000000000000000000000000000000000000000000"
 # time_scale = 1.0
 # Extra relays that also get the state event (room relay hints are added
 # automatically). Default:
-# state_relays = ["wss://x.kojira.io", "wss://yabu.me"]
+# state_relays = ["wss://x.kojira.io", "wss://r.kojira.io", "wss://n.kojira.io", "wss://yabu.me"]
 # Room relay hints kept in total (public wss:// hosts only). Default:
 # relay_hints_max = 32
 # Rooms whose first history import may vouch for account age by created_at
