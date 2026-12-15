@@ -1,0 +1,41 @@
+//! Renders a monster's current look to a 512px PNG with nosmon-art.
+
+use anyhow::Result;
+use nosmon_art::{render_png, render_svg, Build};
+use nosmon_core::monster::Monster;
+
+pub const PICTURE_SIZE: u32 = 512;
+
+/// The art inputs that change the picture. Equal keys give equal PNGs.
+pub fn look_key(m: &Monster) -> String {
+    let t = m.types.types();
+    format!(
+        "{}:{}:{:?}:{:?}:{:?}:{:?}:{}:{}",
+        m.genome.seed,
+        m.stage.name(),
+        m.build,
+        m.lineage,
+        t.primary,
+        t.secondary,
+        warmth_bucket(m),
+        m.neck_hint
+    )
+}
+
+/// Egg cracks follow warmth; quantised so tiny changes do not re-upload.
+fn warmth_bucket(m: &Monster) -> u8 {
+    (m.status.warmth.round() as u8 / 25) * 25
+}
+
+pub fn render_monster_png(m: &Monster) -> Result<Vec<u8>> {
+    let svg = render_svg(
+        &m.genome,
+        m.stage,
+        m.build.unwrap_or(Build::Sturdy),
+        m.lineage,
+        m.types.types(),
+        warmth_bucket(m),
+        m.neck_hint,
+    );
+    Ok(render_png(&svg, PICTURE_SIZE)?)
+}

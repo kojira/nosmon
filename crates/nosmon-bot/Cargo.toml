@@ -10,6 +10,7 @@ description = "nosmon bot server: Nostr I/O, SQLite log, ticking, art upload"
 nosmon-art = { path = "../nosmon-art" }
 nosmon-core = { path = "../nosmon-core" }
 anyhow = "1"
+base64 = "0.22"
 hex = "0.4"
 rusqlite = { version = "0.32", features = ["bundled"] }
 hkdf = "0.12"
@@ -21,8 +22,10 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"
 toml = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
 axum = "0.8"
+hex = "0.4"
 tempfile = "3"
 nostr-sdk = { version = "0.45", default-features = false, features = ["local-relay"] }
