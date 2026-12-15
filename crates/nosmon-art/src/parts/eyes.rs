@@ -87,10 +87,19 @@ fn one(svg: &mut Svg, eyes: Eyes, x: f32, y: f32, side: f32) {
         Eyes::Jito => {
             svg.ellipse(x, y + 2.0, 9.0, 6.0, W, true);
             svg.circle(x, y + 3.0, 3.5, OUTLINE, false);
-            svg.line(&format!("M{} {}H{}", n(x - 10.0), n(y - 1.0), n(x + 10.0)), 4.0);
+            svg.line(
+                &format!("M{} {}H{}", n(x - 10.0), n(y - 1.0), n(x + 10.0)),
+                4.0,
+            );
         }
         Eyes::Half => {
-            let d = format!("M{} {}A8 8 0 0 0 {} {}Z", n(x - 8.0), n(y), n(x + 8.0), n(y));
+            let d = format!(
+                "M{} {}A8 8 0 0 0 {} {}Z",
+                n(x - 8.0),
+                n(y),
+                n(x + 8.0),
+                n(y)
+            );
             svg.fill(&d, OUTLINE);
             svg.line(&format!("M{} {}H{}", n(x - 10.0), n(y), n(x + 10.0)), 4.0);
             svg.circle(x - 3.0, y + 3.0, 1.6, W, false);

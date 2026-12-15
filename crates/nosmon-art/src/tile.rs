@@ -23,7 +23,16 @@ pub fn tile_png(svgs: &[String], cols: usize, cell: u32) -> Result<Vec<u8>, PngE
             sheet.fill_rect(r, &bg, Transform::identity(), None);
         }
         let p = render_pixmap(svg, cell)?;
-        sheet.draw_pixmap(x as i32, y as i32, p.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+        sheet.draw_pixmap(
+            x as i32,
+            y as i32,
+            p.as_ref(),
+            &PixmapPaint::default(),
+            Transform::identity(),
+            None,
+        );
     }
-    sheet.encode_png().map_err(|e| PngError::Encode(e.to_string()))
+    sheet
+        .encode_png()
+        .map_err(|e| PngError::Encode(e.to_string()))
 }

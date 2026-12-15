@@ -7,7 +7,12 @@ use crate::parts::{brows, cheeks, eyes, mouth};
 use crate::svg::{n, Svg};
 
 pub fn draw(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, bushy_brows: bool) {
-    svg.open_group(&format!("translate({} {}) scale({})", n(a.face.0), n(a.face.1), n(a.face_scale)));
+    svg.open_group(&format!(
+        "translate({} {}) scale({})",
+        n(a.face.0),
+        n(a.face.1),
+        n(a.face_scale)
+    ));
     cheeks::draw(svg, g.cheeks, pal);
     eyes::draw(svg, g.eyes);
     brows::draw(svg, g.brows, bushy_brows);

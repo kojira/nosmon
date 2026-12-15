@@ -11,7 +11,15 @@ const BY: f32 = EY - 20.0;
 pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
     let extra = if bushy { 3.0 } else { 0.0 };
     if brows == Brows::Unibrow {
-        let d = format!("M{} {}Q{} {} {} {}", n(-EX - 10.0), n(BY + 2.0), n(0.0), n(BY - 4.0), n(EX + 10.0), n(BY + 2.0));
+        let d = format!(
+            "M{} {}Q{} {} {} {}",
+            n(-EX - 10.0),
+            n(BY + 2.0),
+            n(0.0),
+            n(BY - 4.0),
+            n(EX + 10.0),
+            n(BY + 2.0)
+        );
         svg.line(&d, 6.0 + extra);
         return;
     }
@@ -29,19 +37,40 @@ pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
         match brows {
             Brows::None => line(svg, 0.0, 0.0, 4.0),
             Brows::Normal => {
-                let d = format!("M{} {}Q{} {} {} {}", n(ix), n(BY + 1.0), n(x), n(BY - 3.0), n(ox), n(BY + 1.0));
+                let d = format!(
+                    "M{} {}Q{} {} {} {}",
+                    n(ix),
+                    n(BY + 1.0),
+                    n(x),
+                    n(BY - 3.0),
+                    n(ox),
+                    n(BY + 1.0)
+                );
                 svg.line(&d, 3.5 + extra);
             }
             Brows::Thick => line(svg, 0.0, -1.0, 7.0),
             Brows::Thin => {
-                let d = format!("M{} {}Q{} {} {} {}", n(ix), n(BY), n(x), n(BY - 3.0), n(ox), n(BY));
+                let d = format!(
+                    "M{} {}Q{} {} {} {}",
+                    n(ix),
+                    n(BY),
+                    n(x),
+                    n(BY - 3.0),
+                    n(ox),
+                    n(BY)
+                );
                 svg.line(&d, 2.0 + extra);
             }
             Brows::Bushy => {
                 for k in 0..4 {
                     let t = k as f32 / 3.0;
                     let px = ix + (ox - ix) * t;
-                    let d = format!("M{} {}l{} -7", n(px - side * 2.0), n(BY + 3.0), n(side * 4.0));
+                    let d = format!(
+                        "M{} {}l{} -7",
+                        n(px - side * 2.0),
+                        n(BY + 3.0),
+                        n(side * 4.0)
+                    );
                     svg.line(&d, 3.0 + extra);
                 }
             }
@@ -49,7 +78,15 @@ pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
             Brows::Angry => line(svg, 4.0, -5.0, 4.5),
             Brows::Maro => svg.ellipse(x, BY - 2.0, 5.5 + extra, 4.0 + extra * 0.5, OUTLINE, false),
             Brows::Worried => {
-                let d = format!("M{} {}Q{} {} {} {}", n(ix), n(BY - 6.0), n(x), n(BY - 2.0), n(ox), n(BY + 4.0));
+                let d = format!(
+                    "M{} {}Q{} {} {} {}",
+                    n(ix),
+                    n(BY - 6.0),
+                    n(x),
+                    n(BY - 2.0),
+                    n(ox),
+                    n(BY + 4.0)
+                );
                 svg.line(&d, 3.5 + extra);
             }
             Brows::Unibrow => unreachable!("handled above"),

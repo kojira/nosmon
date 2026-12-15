@@ -7,7 +7,8 @@ use std::process::ExitCode;
 
 use nosmon_art::sheet::{self, SheetArgs};
 
-const USAGE: &str = "usage: sheet [--mode random|stages|types|parts] [--seed N] [--stage egg|larva|adult|elder]
+const USAGE: &str =
+    "usage: sheet [--mode random|stages|types|parts] [--seed N] [--stage egg|larva|adult|elder]
              [--type ELEMENT] [--build sturdy|nimble|clever|sulky] [--count N] [--cols N]
              [--cell PX] --out FILE.png
   random  COUNT creatures from SEED (stage/type/build random unless given)

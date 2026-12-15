@@ -40,7 +40,10 @@ impl Anchors {
     /// (negative = left side).
     pub fn head_point(&self, deg: f32) -> Pt {
         let a = deg.to_radians();
-        (self.head_c.0 + self.head_r.0 * a.sin(), self.head_c.1 - self.head_r.1 * a.cos())
+        (
+            self.head_c.0 + self.head_r.0 * a.sin(),
+            self.head_c.1 - self.head_r.1 * a.cos(),
+        )
     }
 
     pub fn head_top(&self) -> Pt {

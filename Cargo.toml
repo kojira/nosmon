@@ -6,3 +6,10 @@ members = ["crates/nosmon-art"]
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/kojira/nosmon"
+
+# resvg/tiny-skia are very slow unoptimised; keep `cargo test` light.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.nosmon-art]
+opt-level = 1

@@ -108,7 +108,8 @@ impl Genome {
     /// Resolves body, arms and legs for an adult/elder. The inherited gene is
     /// favoured; the build adds weight to fitting parts.
     pub fn adult_frame(&self, build: Build) -> AdultFrame {
-        let mut rng = ChaCha8Rng::seed_from_u64(self.seed ^ 0x6275_696c_6400 ^ build.index() as u64);
+        let mut rng =
+            ChaCha8Rng::seed_from_u64(self.seed ^ 0x6275_696c_6400 ^ build.index() as u64);
         AdultFrame {
             body: weighted(&mut rng, BodyShape::ALL, self.body, body_bias(build)),
             arms: weighted(&mut rng, Arms::ALL, self.arms, arms_bias(build)),
@@ -131,7 +132,10 @@ const GENE_WEIGHT: u32 = 6;
 const BIAS_WEIGHT: u32 = 3;
 
 fn weighted<T: Copy + PartialEq>(rng: &mut ChaCha8Rng, all: &[T], gene: T, bias: &[T]) -> T {
-    let w = |v: T| 1 + if v == gene { GENE_WEIGHT } else { 0 } + if bias.contains(&v) { BIAS_WEIGHT } else { 0 };
+    let w = |v: T| {
+        1 + if v == gene { GENE_WEIGHT } else { 0 }
+            + if bias.contains(&v) { BIAS_WEIGHT } else { 0 }
+    };
     let total: u32 = all.iter().map(|&v| w(v)).sum();
     let mut roll = rng.random_range(0..total);
     for &v in all {

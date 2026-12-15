@@ -66,18 +66,30 @@ fn one(svg: &mut Svg, layer: Layer, e: Element, k: usize, a: &Anchors, s: f32) {
         (Element::Water, 0) if want(Layer::Back) => at(svg, top, s, art::head_fin),
         (Element::Water, 1) if want(Layer::Front) => at(svg, side, s, art::droplet),
         (Element::Water, 2) if want(Layer::Front) => at(svg, low, s, art::bubbles),
-        (Element::Fire, 0) if want(Layer::Back) => at(svg, a.head_c, s, |svg| art::mane(svg, a.head_r)),
+        (Element::Fire, 0) if want(Layer::Back) => {
+            at(svg, a.head_c, s, |svg| art::mane(svg, a.head_r))
+        }
         (Element::Fire, 1) if want(Layer::Back) => at(svg, back, s, art::fire_tail),
         (Element::Fire, 2) if want(Layer::Back) => at(svg, top, s, art::flame),
-        (Element::Wind, 0) if want(Layer::Back) => at(svg, (a.head_c.0, a.head_c.1 + 10.0), s, |svg| art::swirl_wings(svg, a.half_w)),
+        (Element::Wind, 0) if want(Layer::Back) => {
+            at(svg, (a.head_c.0, a.head_c.1 + 10.0), s, |svg| {
+                art::swirl_wings(svg, a.half_w)
+            })
+        }
         (Element::Wind, 1) if want(Layer::Back) => at(svg, top, s, art::tuft),
         (Element::Wind, 2) if want(Layer::Front) => at(svg, low, s, art::scarf),
         (Element::Earth, 0) if want(Layer::Back) => at(svg, back, s, art::rock_shell),
         (Element::Earth, 1) if want(Layer::Front) => at(svg, ground, s, art::sand),
         (Element::Earth, 2) if want(Layer::Front) => at(svg, top, s, art::moss),
-        (Element::Flying, 0) if want(Layer::Back) => at(svg, (a.head_c.0, a.head_c.1 + 6.0), s, |svg| art::wings(svg, a.half_w)),
+        (Element::Flying, 0) if want(Layer::Back) => {
+            at(svg, (a.head_c.0, a.head_c.1 + 6.0), s, |svg| {
+                art::wings(svg, a.half_w)
+            })
+        }
         (Element::Flying, 1) if want(Layer::Back) => at(svg, a.head_point(-30.0), s, art::feather),
-        (Element::Flying, 2) if want(Layer::Back) => at(svg, (a.head_c.0 - a.half_w, a.ground - 4.0), s, art::cloud),
+        (Element::Flying, 2) if want(Layer::Back) => {
+            at(svg, (a.head_c.0 - a.half_w, a.ground - 4.0), s, art::cloud)
+        }
         (Element::Robo, 0) if want(Layer::Back) => at(svg, top, s, art::antenna),
         (Element::Robo, 1) if want(Layer::Front) => at(svg, low, s, art::bolt_nut),
         (Element::Robo, 2) if want(Layer::Front) => at(svg, side, s, art::monitor),
@@ -86,7 +98,9 @@ fn one(svg: &mut Svg, layer: Layer, e: Element, k: usize, a: &Anchors, s: f32) {
         (Element::Ice, 2) if want(Layer::Front) => at(svg, low, s, art::frost),
         (Element::Light, 0) if want(Layer::Back) => at(svg, top, s, art::halo),
         (Element::Light, 1) if want(Layer::Front) => at(svg, side, s, art::sparkles),
-        (Element::Light, 2) if want(Layer::Back) => at(svg, a.head_c, s, |svg| art::aura(svg, a.head_r)),
+        (Element::Light, 2) if want(Layer::Back) => {
+            at(svg, a.head_c, s, |svg| art::aura(svg, a.head_r))
+        }
         (Element::Dark, 0) if want(Layer::Back) => at(svg, top, s, art::dark_horns),
         (Element::Dark, 1) if want(Layer::Back) => at(svg, ground, s, art::shadow),
         (Element::Dark, 2) if want(Layer::Front) => at(svg, side, s, art::moon),

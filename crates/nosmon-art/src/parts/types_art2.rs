@@ -16,7 +16,13 @@ pub fn wings(svg: &mut Svg, half_w: f32) {
         let x1 = s * (half_w + 34.0);
         let d = format!(
             "M{} 0Q{} -40 {} -34Q{} -20 {} -14Q{} -4 {} 4Z",
-            n(x0), n(s * (half_w + 6.0)), n(x1), n(x1 - s * 4.0), n(x1 - s * 6.0), n(x1 - s * 10.0), n(x0)
+            n(x0),
+            n(s * (half_w + 6.0)),
+            n(x1),
+            n(x1 - s * 4.0),
+            n(x1 - s * 6.0),
+            n(x1 - s * 10.0),
+            n(x0)
         );
         svg.path(&d, WHITE);
     }
@@ -28,7 +34,10 @@ pub fn feather(svg: &mut Svg) {
 }
 
 pub fn cloud(svg: &mut Svg) {
-    svg.path("M-14 0Q-22 0 -20 -8Q-18 -16 -8 -14Q-4 -24 8 -20Q18 -20 16 -10Q24 -8 20 0Z", WHITE);
+    svg.path(
+        "M-14 0Q-22 0 -20 -8Q-18 -16 -8 -14Q-4 -24 8 -20Q18 -20 16 -10Q24 -8 20 0Z",
+        WHITE,
+    );
 }
 
 pub fn antenna(svg: &mut Svg) {
@@ -47,7 +56,10 @@ pub fn monitor(svg: &mut Svg) {
 }
 
 pub fn icicle_crown(svg: &mut Svg) {
-    svg.path("M-22 2L-16 -18L-10 0L-4 -26L2 0L8 -20L14 0L20 -14L24 4Z", ICE);
+    svg.path(
+        "M-22 2L-16 -18L-10 0L-4 -26L2 0L8 -20L14 0L20 -14L24 4Z",
+        ICE,
+    );
 }
 
 pub fn snowflake(svg: &mut Svg) {
@@ -55,7 +67,13 @@ pub fn snowflake(svg: &mut Svg) {
     for k in 0..3 {
         let a = (k as f32 * 60.0).to_radians();
         let (dx, dy) = (10.0 * a.cos(), 10.0 * a.sin());
-        d.push_str(&format!("M{} {}L{} {}", n(14.0 - dx), n(-6.0 - dy), n(14.0 + dx), n(-6.0 + dy)));
+        d.push_str(&format!(
+            "M{} {}L{} {}",
+            n(14.0 - dx),
+            n(-6.0 - dy),
+            n(14.0 + dx),
+            n(-6.0 + dy)
+        ));
     }
     svg.line_c(&d, 6.0, "#3b2f3a");
     svg.line_c(&d, 2.5, ICE);
@@ -82,7 +100,14 @@ pub fn aura(svg: &mut Svg, r: Pt) {
 
 pub fn dark_horns(svg: &mut Svg) {
     for s in [-1.0f32, 1.0] {
-        let d = format!("M{} 4Q{} -14 {} -26Q{} -10 {} 6Z", n(s * 6.0), n(s * 10.0), n(s * 24.0), n(s * 20.0), n(s * 18.0));
+        let d = format!(
+            "M{} 4Q{} -14 {} -26Q{} -10 {} 6Z",
+            n(s * 6.0),
+            n(s * 10.0),
+            n(s * 24.0),
+            n(s * 20.0),
+            n(s * 18.0)
+        );
         svg.path(&d, DARK);
     }
 }

@@ -28,7 +28,10 @@ pub struct Types {
 
 impl Types {
     pub fn single(primary: Element) -> Self {
-        Types { primary, secondary: None }
+        Types {
+            primary,
+            secondary: None,
+        }
     }
 }
 

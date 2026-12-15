@@ -25,9 +25,29 @@ pub fn render_svg(genome: &Genome, stage: Stage, build: Build, types: Types, war
             ground_shadow(&mut svg, 128.0, 226.0, 60.0);
             let (cx, cy, rx, ry) = egg::shell_geom(genome.shell_shape);
             let a = body::egg(cx, cy, rx, ry);
-            ornaments::draw(&mut svg, Layer::Back, types, stage, &a, ornament_pick(genome));
-            egg::draw(&mut svg, genome.shell_shape, genome.shell_pattern, &pal, warmth);
-            ornaments::draw(&mut svg, Layer::Front, types, stage, &a, ornament_pick(genome));
+            ornaments::draw(
+                &mut svg,
+                Layer::Back,
+                types,
+                stage,
+                &a,
+                ornament_pick(genome),
+            );
+            egg::draw(
+                &mut svg,
+                genome.shell_shape,
+                genome.shell_pattern,
+                &pal,
+                warmth,
+            );
+            ornaments::draw(
+                &mut svg,
+                Layer::Front,
+                types,
+                stage,
+                &a,
+                ornament_pick(genome),
+            );
         }
         Stage::Larva => {
             let a = body::larva(genome.larva_shape);
@@ -52,7 +72,16 @@ fn ground_shadow(svg: &mut Svg, cx: f32, y: f32, rx: f32) {
 
 /// Draws a hatched creature. `frame` is `None` for larvae (no limbs).
 #[allow(clippy::too_many_arguments)]
-fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, frame: Option<AdultFrame>, elder: bool, types: Types, stage: Stage) {
+fn creature(
+    svg: &mut Svg,
+    g: &Genome,
+    a: &Anchors,
+    pal: &Palette,
+    frame: Option<AdultFrame>,
+    elder: bool,
+    types: Types,
+    stage: Stage,
+) {
     let pick = ornament_pick(g);
     ornaments::draw(svg, Layer::Back, types, stage, a, pick);
     if let Some(f) = frame {
@@ -75,7 +104,9 @@ fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, frame: Option
     // so stacked shapes (snowman) overlap cleanly.
     for (i, d) in a.body_paths.iter().enumerate() {
         svg.fill(d, &body);
-        svg.raw(&format!(r#"<clipPath id="body{i}"><path d="{d}"/></clipPath><g clip-path="url(#body{i})">"#));
+        svg.raw(&format!(
+            r#"<clipPath id="body{i}"><path d="{d}"/></clipPath><g clip-path="url(#body{i})">"#
+        ));
         pattern::draw(svg, g.pattern, a, pal);
         if i == 0 && frame.is_some() {
             if let Some(((bx, by), (rx, ry))) = a.belly {
@@ -83,7 +114,14 @@ fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, frame: Option
             }
         }
         // Soft shade on the lower right for volume.
-        svg.ellipse(a.head_c.0 + a.half_w * 0.9, a.ground, a.half_w * 0.6, a.half_w * 0.9, "#00000012", false);
+        svg.ellipse(
+            a.head_c.0 + a.half_w * 0.9,
+            a.ground,
+            a.half_w * 0.6,
+            a.half_w * 0.9,
+            "#00000012",
+            false,
+        );
         svg.raw("</g>");
         svg.line(d, STROKE);
     }

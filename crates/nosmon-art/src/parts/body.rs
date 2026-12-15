@@ -36,7 +36,13 @@ pub fn larva(shape: LarvaShape) -> Anchors {
                 .c((60.0, 128.0), (96.0, 92.0), 128.0, 66.0)
                 .z()
                 .done();
-            Anchors { body_paths: vec![d], face: (128.0, 158.0), head_c: (128.0, 150.0), head_r: (60.0, 62.0), ..ellipse_anchors(128.0, 150.0, 68.0, 62.0) }
+            Anchors {
+                body_paths: vec![d],
+                face: (128.0, 158.0),
+                head_c: (128.0, 150.0),
+                head_r: (60.0, 62.0),
+                ..ellipse_anchors(128.0, 150.0, 68.0, 62.0)
+            }
         }
         LarvaShape::Mochi => {
             let d = pb()
@@ -47,7 +53,11 @@ pub fn larva(shape: LarvaShape) -> Anchors {
                 .c((54.0, 140.0), (76.0, 84.0), 128.0, 84.0)
                 .z()
                 .done();
-            Anchors { body_paths: vec![d], face: (128.0, 156.0), ..ellipse_anchors(128.0, 150.0, 70.0, 62.0) }
+            Anchors {
+                body_paths: vec![d],
+                face: (128.0, 156.0),
+                ..ellipse_anchors(128.0, 150.0, 70.0, 62.0)
+            }
         }
         LarvaShape::Bean => {
             let d = pb()
@@ -59,7 +69,11 @@ pub fn larva(shape: LarvaShape) -> Anchors {
                 .c((80.0, 92.0), (98.0, 84.0), 124.0, 82.0)
                 .z()
                 .done();
-            Anchors { body_paths: vec![d], face: (130.0, 152.0), ..ellipse_anchors(128.0, 148.0, 70.0, 64.0) }
+            Anchors {
+                body_paths: vec![d],
+                face: (130.0, 152.0),
+                ..ellipse_anchors(128.0, 148.0, 70.0, 64.0)
+            }
         }
     }
 }
@@ -91,7 +105,10 @@ fn local(shape: BodyShape) -> Local {
         half_w: 62.0,
     };
     match shape {
-        BodyShape::Round => Local { paths: vec![|p| p.ellipse(0.0, 0.0, 62.0, 60.0)], ..base },
+        BodyShape::Round => Local {
+            paths: vec![|p| p.ellipse(0.0, 0.0, 62.0, 60.0)],
+            ..base
+        },
         BodyShape::Drop => Local {
             paths: vec![|p| {
                 p.m(0.0, -72.0)
@@ -167,7 +184,9 @@ fn local(shape: BodyShape) -> Local {
             half_w: 68.0,
         },
         BodyShape::Snowman => Local {
-            paths: vec![|p| p.ellipse(0.0, 26.0, 58.0, 36.0), |p| p.ellipse(0.0, -32.0, 46.0, 42.0)],
+            paths: vec![|p| p.ellipse(0.0, 26.0, 58.0, 36.0), |p| {
+                p.ellipse(0.0, -32.0, 46.0, 42.0)
+            }],
             face: (0.0, -30.0),
             face_scale: 0.8,
             head_c: (0.0, -32.0),
@@ -215,12 +234,21 @@ pub fn adult(shape: BodyShape, build: Build) -> Anchors {
         face_scale,
         head_c: xf.p(l.head_c.0, l.head_c.1),
         head_r: (l.head_r.0 * sx, l.head_r.1 * sy),
-        shoulders: [xf.p(-l.shoulder.0, l.shoulder.1), xf.p(l.shoulder.0, l.shoulder.1)],
+        shoulders: [
+            xf.p(-l.shoulder.0, l.shoulder.1),
+            xf.p(l.shoulder.0, l.shoulder.1),
+        ],
         hips: [xf.p(-l.hip.0, l.hip.1), xf.p(l.hip.0, l.hip.1)],
         tail: xf.p(l.half_w * 0.85, 34.0),
         ground: xf.p(0.0, 60.0).1,
         half_w: l.half_w * sx,
-        belly: Some((xf.p(0.0, 30.0), (l.half_w * sx * 0.55, (hip_y - xf.p(0.0, 30.0).1).max(14.0) + 8.0))),
+        belly: Some((
+            xf.p(0.0, 30.0),
+            (
+                l.half_w * sx * 0.55,
+                (hip_y - xf.p(0.0, 30.0).1).max(14.0) + 8.0,
+            ),
+        )),
     }
 }
 

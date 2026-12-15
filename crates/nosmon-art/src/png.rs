@@ -31,7 +31,11 @@ pub fn render_pixmap(svg: &str, size: u32) -> Result<tiny_skia::Pixmap, PngError
     let mut pixmap = tiny_skia::Pixmap::new(size, size).ok_or(PngError::Pixmap(size))?;
     let s = tree.size();
     let scale = size as f32 / s.width().max(s.height());
-    resvg::render(&tree, tiny_skia::Transform::from_scale(scale, scale), &mut pixmap.as_mut());
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(scale, scale),
+        &mut pixmap.as_mut(),
+    );
     Ok(pixmap)
 }
 

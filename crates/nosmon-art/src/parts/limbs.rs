@@ -12,7 +12,12 @@ const CLAW: &str = "#fff8e8";
 fn mirrored(svg: &mut Svg, at: [Pt; 2], scale: f32, f: impl Fn(&mut Svg)) {
     for (i, (x, y)) in at.iter().enumerate() {
         let m = if i == 0 { " scale(-1 1)" } else { "" };
-        svg.open_group(&format!("translate({} {}) scale({}){m}", n(*x), n(*y), n(scale)));
+        svg.open_group(&format!(
+            "translate({} {}) scale({}){m}",
+            n(*x),
+            n(*y),
+            n(scale)
+        ));
         f(svg);
         svg.close_group();
     }
@@ -31,10 +36,16 @@ pub fn draw_arms(svg: &mut Svg, arms: Arms, a: &Anchors, pal: &Palette) {
         Arms::None => {}
         Arms::Nub => svg.path("M-6 -8Q14 -8 14 4Q14 14 -4 10Z", &body),
         Arms::Long => {
-            svg.path("M-6 -8Q20 -6 28 18Q32 30 24 32Q16 32 14 22Q10 8 -4 8Z", &body);
+            svg.path(
+                "M-6 -8Q20 -6 28 18Q32 30 24 32Q16 32 14 22Q10 8 -4 8Z",
+                &body,
+            );
         }
         Arms::Wings => {
-            svg.path("M-10 -14Q24 -40 46 -28Q38 -20 42 -12Q30 -8 34 2Q18 4 -8 8Z", &accent);
+            svg.path(
+                "M-10 -14Q24 -40 46 -28Q38 -20 42 -12Q30 -8 34 2Q18 4 -8 8Z",
+                &accent,
+            );
             svg.line("M2 -10Q20 -22 36 -22M4 0Q18 -8 28 -8", 2.5);
         }
         Arms::Flippers => svg.path("M-6 -8Q30 -4 34 20Q18 20 -4 10Z", &dark),
@@ -72,8 +83,13 @@ pub fn draw_legs(svg: &mut Svg, legs: Legs, a: &Anchors, pal: &Palette) {
             svg.path("M-7 -8V20Q-14 28 0 30Q14 30 10 22V-8Z", &body);
         }),
         Legs::FourLegs => {
-            let inner = [(a.hips[0].0 + 18.0, a.ground - 4.0), (a.hips[1].0 - 18.0, a.ground - 4.0)];
-            mirrored(svg, inner, 1.0, |svg| svg.path("M-8 -4V12Q0 18 8 12V-4Z", &dark));
+            let inner = [
+                (a.hips[0].0 + 18.0, a.ground - 4.0),
+                (a.hips[1].0 - 18.0, a.ground - 4.0),
+            ];
+            mirrored(svg, inner, 1.0, |svg| {
+                svg.path("M-8 -4V12Q0 18 8 12V-4Z", &dark)
+            });
             mirrored(svg, feet, 1.0, |svg| {
                 svg.path("M-10 -6V12Q0 20 10 12V-6Z", &body);
             });
@@ -84,7 +100,21 @@ pub fn draw_legs(svg: &mut Svg, legs: Legs, a: &Anchors, pal: &Palette) {
         Legs::Treads => {
             let (l, r) = (a.hips[0].0 - 16.0, a.hips[1].0 + 16.0);
             let y = a.ground - 6.0;
-            let d = format!("M{} {}H{}Q{} {} {} {}H{}Q{} {} {} {}Z", n(l), n(y), n(r), n(r + 12.0), n(y), n(r + 10.0), n(y + 18.0), n(l), n(l - 12.0), n(y + 18.0), n(l), n(y));
+            let d = format!(
+                "M{} {}H{}Q{} {} {} {}H{}Q{} {} {} {}Z",
+                n(l),
+                n(y),
+                n(r),
+                n(r + 12.0),
+                n(y),
+                n(r + 10.0),
+                n(y + 18.0),
+                n(l),
+                n(l - 12.0),
+                n(y + 18.0),
+                n(l),
+                n(y)
+            );
             svg.path(&d, "#5d646c");
             let mut x = l + 4.0;
             while x < r {

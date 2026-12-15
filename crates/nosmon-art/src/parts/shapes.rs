@@ -62,7 +62,11 @@ pub fn swirl_d(x: f32, y: f32, r: f32) -> String {
     for i in 1..=18 {
         let t = i as f32 / 18.0;
         let a = t * 4.0 * std::f32::consts::PI;
-        d.push_str(&format!("L{} {}", n(x + r * t * a.cos()), n(y + r * t * a.sin())));
+        d.push_str(&format!(
+            "L{} {}",
+            n(x + r * t * a.cos()),
+            n(y + r * t * a.sin())
+        ));
     }
     d
 }

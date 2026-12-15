@@ -55,26 +55,46 @@ pub fn draw(svg: &mut Svg, p: Pattern, a: &Anchors, pal: &Palette) {
                 svg.fill(&d, ink);
             }
         }
-        Pattern::Dots => spots(a, 26.0).iter().for_each(|&(x, y)| svg.circle(x, y, 5.0, ink, false)),
-        Pattern::Hearts => spots(a, 30.0).iter().for_each(|&(x, y)| svg.fill(&heart_d(x, y, 6.0), ink)),
-        Pattern::Stars => spots(a, 30.0).iter().for_each(|&(x, y)| svg.fill(&star_d(x, y, 7.0), ink)),
-        Pattern::Bolts => spots(a, 34.0).iter().for_each(|&(x, y)| svg.fill(&bolt_d(x, y, 16.0), ink)),
+        Pattern::Dots => spots(a, 26.0)
+            .iter()
+            .for_each(|&(x, y)| svg.circle(x, y, 5.0, ink, false)),
+        Pattern::Hearts => spots(a, 30.0)
+            .iter()
+            .for_each(|&(x, y)| svg.fill(&heart_d(x, y, 6.0), ink)),
+        Pattern::Stars => spots(a, 30.0)
+            .iter()
+            .for_each(|&(x, y)| svg.fill(&star_d(x, y, 7.0), ink)),
+        Pattern::Bolts => spots(a, 34.0)
+            .iter()
+            .for_each(|&(x, y)| svg.fill(&bolt_d(x, y, 16.0), ink)),
         Pattern::Scales => {
             for &(x, y) in &spots(a, 16.0) {
-                svg.line_c(&format!("M{} {}a7 7 0 0 0 14 0", n(x - 7.0), n(y)), 2.5, ink);
+                svg.line_c(
+                    &format!("M{} {}a7 7 0 0 0 14 0", n(x - 7.0), n(y)),
+                    2.5,
+                    ink,
+                );
             }
         }
-        Pattern::Swirls => spots(a, 32.0).iter().for_each(|&(x, y)| svg.line_c(&swirl_d(x, y, 7.0), 2.5, ink)),
+        Pattern::Swirls => spots(a, 32.0)
+            .iter()
+            .for_each(|&(x, y)| svg.line_c(&swirl_d(x, y, 7.0), 2.5, ink)),
         Pattern::Gingham => {
             let soft = format!("{ink}66");
             let mut x = left;
             while x < right {
-                svg.fill(&format!("M{} {}h9V{}h-9Z", n(x), n(top), n(a.ground + 4.0)), &soft);
+                svg.fill(
+                    &format!("M{} {}h9V{}h-9Z", n(x), n(top), n(a.ground + 4.0)),
+                    &soft,
+                );
                 x += 18.0;
             }
             let mut y = top;
             while y < a.ground {
-                svg.fill(&format!("M{} {}H{}v9H{}Z", n(left), n(y), n(right), n(left)), &soft);
+                svg.fill(
+                    &format!("M{} {}H{}v9H{}Z", n(left), n(y), n(right), n(left)),
+                    &soft,
+                );
                 y += 18.0;
             }
         }

@@ -28,7 +28,10 @@ pub struct PathB {
 
 impl PathB {
     pub fn new(xf: Xf) -> Self {
-        PathB { xf, d: String::new() }
+        PathB {
+            xf,
+            d: String::new(),
+        }
     }
 
     fn pt(&mut self, x: f32, y: f32) {
@@ -88,7 +91,12 @@ impl PathB {
 }
 
 /// Identity transform: local coordinates are SVG coordinates.
-pub const ID: Xf = Xf { ox: 0.0, oy: 0.0, sx: 1.0, sy: 1.0 };
+pub const ID: Xf = Xf {
+    ox: 0.0,
+    oy: 0.0,
+    sx: 1.0,
+    sy: 1.0,
+};
 
 /// Shortcut for building a path in untransformed coordinates.
 pub fn pb() -> PathB {

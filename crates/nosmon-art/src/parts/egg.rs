@@ -21,9 +21,19 @@ pub fn shell_d(shape: ShellShape) -> String {
     let bot = cy + ry;
     let mid = cy + ry * 0.15;
     pb().m(cx, top)
-        .c((cx + rx * 0.62, top), (cx + rx, mid - ry * 0.55), cx + rx, mid)
+        .c(
+            (cx + rx * 0.62, top),
+            (cx + rx, mid - ry * 0.55),
+            cx + rx,
+            mid,
+        )
         .c((cx + rx, bot - ry * 0.12), (cx + rx * 0.55, bot), cx, bot)
-        .c((cx - rx * 0.55, bot), (cx - rx, bot - ry * 0.12), cx - rx, mid)
+        .c(
+            (cx - rx * 0.55, bot),
+            (cx - rx, bot - ry * 0.12),
+            cx - rx,
+            mid,
+        )
         .c((cx - rx, mid - ry * 0.55), (cx - rx * 0.62, top), cx, top)
         .z()
         .done()
@@ -34,16 +44,24 @@ pub fn draw(svg: &mut Svg, shape: ShellShape, pattern: ShellPattern, pal: &Palet
     let d = shell_d(shape);
     let shell = pal.body.lighten(0.45).hex();
     let ink = pal.pattern.hex();
-    svg.raw(&format!(r#"<clipPath id="shell"><path d="{d}"/></clipPath>"#));
+    svg.raw(&format!(
+        r#"<clipPath id="shell"><path d="{d}"/></clipPath>"#
+    ));
     svg.path(&d, &shell);
     svg.raw(r#"<g clip-path="url(#shell)">"#);
     shell_pattern(svg, pattern, cx, cy, rx, ry, &ink);
     // Soft shading on the right side.
-    svg.fill(&crate::svg::ellipse_d(cx + rx * 0.7, cy + ry * 0.2, rx * 0.5, ry), "#00000014");
+    svg.fill(
+        &crate::svg::ellipse_d(cx + rx * 0.7, cy + ry * 0.2, rx * 0.5, ry),
+        "#00000014",
+    );
     svg.raw("</g>");
     svg.line(&d, crate::palette::STROKE);
     // Highlight.
-    svg.fill(&crate::svg::ellipse_d(cx - rx * 0.42, cy - ry * 0.45, rx * 0.14, ry * 0.2), "#ffffffcc");
+    svg.fill(
+        &crate::svg::ellipse_d(cx - rx * 0.42, cy - ry * 0.45, rx * 0.14, ry * 0.2),
+        "#ffffffcc",
+    );
     cracks(svg, cx, cy, rx, ry, warmth);
 }
 
@@ -53,7 +71,17 @@ fn shell_pattern(svg: &mut Svg, p: ShellPattern, cx: f32, cy: f32, rx: f32, ry: 
     match p {
         ShellPattern::Plain => {}
         ShellPattern::Dots => {
-            for (i, (fx, fy)) in [(0.25, 0.3), (0.7, 0.22), (0.5, 0.55), (0.2, 0.72), (0.78, 0.68), (0.45, 0.88)].iter().enumerate() {
+            for (i, (fx, fy)) in [
+                (0.25, 0.3),
+                (0.7, 0.22),
+                (0.5, 0.55),
+                (0.2, 0.72),
+                (0.78, 0.68),
+                (0.45, 0.88),
+            ]
+            .iter()
+            .enumerate()
+            {
                 let r = if i % 2 == 0 { 11.0 } else { 8.0 };
                 svg.circle(l + w * fx, cy - ry + 2.0 * ry * fy, r, ink, false);
             }
@@ -66,13 +94,29 @@ fn shell_pattern(svg: &mut Svg, p: ShellPattern, cx: f32, cy: f32, rx: f32, ry: 
                 let yy = if i % 2 == 0 { y - 14.0 } else { y + 2.0 };
                 d.push_str(&format!("L{} {}", n(x), n(yy)));
             }
-            d.push_str(&format!("L{} {}L{} {}Z", n(l + w + 4.0), n(y + 18.0), n(l - 4.0), n(y + 18.0)));
+            d.push_str(&format!(
+                "L{} {}L{} {}Z",
+                n(l + w + 4.0),
+                n(y + 18.0),
+                n(l - 4.0),
+                n(y + 18.0)
+            ));
             svg.fill(&d, ink);
         }
         ShellPattern::Stripes => {
             for k in [-0.4f32, 0.1, 0.6] {
                 let y = cy + ry * k;
-                svg.fill(&format!("M{} {}H{}V{}H{}Z", n(l - 5.0), n(y), n(l + w + 5.0), n(y + 12.0), n(l - 5.0)), ink);
+                svg.fill(
+                    &format!(
+                        "M{} {}H{}V{}H{}Z",
+                        n(l - 5.0),
+                        n(y),
+                        n(l + w + 5.0),
+                        n(y + 12.0),
+                        n(l - 5.0)
+                    ),
+                    ink,
+                );
             }
         }
         ShellPattern::Hearts | ShellPattern::Stars => {
@@ -98,8 +142,14 @@ fn shell_pattern(svg: &mut Svg, p: ShellPattern, cx: f32, cy: f32, rx: f32, ry: 
             }
         }
         ShellPattern::Patches => {
-            svg.fill(&crate::svg::ellipse_d(l + w * 0.3, cy - ry * 0.25, 20.0, 15.0), ink);
-            svg.fill(&crate::svg::ellipse_d(l + w * 0.75, cy + ry * 0.35, 16.0, 22.0), ink);
+            svg.fill(
+                &crate::svg::ellipse_d(l + w * 0.3, cy - ry * 0.25, 20.0, 15.0),
+                ink,
+            );
+            svg.fill(
+                &crate::svg::ellipse_d(l + w * 0.75, cy + ry * 0.35, 16.0, 22.0),
+                ink,
+            );
         }
     }
 }

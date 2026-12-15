@@ -21,7 +21,10 @@ pub fn draw(svg: &mut Svg, tail: Tail, a: &Anchors, pal: &Palette) {
         }
         Tail::Lightning => svg.path(&bolt_d(20.0, -14.0, 40.0), "#f6cf2a"),
         Tail::Fish => {
-            svg.path("M-8 4Q12 -2 20 -6L34 -20Q32 -2 36 14L20 6Q10 10 -8 12Z", &accent);
+            svg.path(
+                "M-8 4Q12 -2 20 -6L34 -20Q32 -2 36 14L20 6Q10 10 -8 12Z",
+                &accent,
+            );
         }
         Tail::Devil => {
             svg.line("M-4 4Q20 10 26 -14", 4.5);
@@ -40,12 +43,24 @@ pub fn draw_tail_only(svg: &mut Svg, a: &Anchors, pal: &Palette) {
     let (x, y) = (a.head_c.0, a.ground - 6.0);
     let d = format!(
         "M{} {}Q{} {} {} {}L{} {}Q{} {} {} {}L{} {}Q{} {} {} {}Z",
-        n(x - 20.0), n(y - 10.0),
-        n(x + 4.0), n(y + 14.0), n(x + 26.0), n(y + 10.0),
-        n(x + 44.0), n(y - 2.0),
-        n(x + 40.0), n(y + 18.0), n(x + 48.0), n(y + 28.0),
-        n(x + 24.0), n(y + 24.0),
-        n(x - 4.0), n(y + 26.0), n(x - 20.0), n(y - 10.0)
+        n(x - 20.0),
+        n(y - 10.0),
+        n(x + 4.0),
+        n(y + 14.0),
+        n(x + 26.0),
+        n(y + 10.0),
+        n(x + 44.0),
+        n(y - 2.0),
+        n(x + 40.0),
+        n(y + 18.0),
+        n(x + 48.0),
+        n(y + 28.0),
+        n(x + 24.0),
+        n(y + 24.0),
+        n(x - 4.0),
+        n(y + 26.0),
+        n(x - 20.0),
+        n(y - 10.0)
     );
     svg.path(&d, &pal.body.darken(0.15).hex());
 }

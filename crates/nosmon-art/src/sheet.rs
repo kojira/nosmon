@@ -32,7 +32,17 @@ pub struct SheetArgs {
 
 impl SheetArgs {
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let mut a = SheetArgs { mode: Mode::Random, seed: 1, stage: None, element: None, build: None, count: 100, cols: None, cell: 128, out: String::new() };
+        let mut a = SheetArgs {
+            mode: Mode::Random,
+            seed: 1,
+            stage: None,
+            element: None,
+            build: None,
+            count: 100,
+            cols: None,
+            cell: 128,
+            out: String::new(),
+        };
         let mut it = args.iter();
         while let Some(flag) = it.next() {
             let mut val = || it.next().cloned().ok_or(format!("{flag} needs a value"));
@@ -71,17 +81,26 @@ impl SheetArgs {
 pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
     let mut rng = ChaCha8Rng::seed_from_u64(a.seed);
     let types = |rng: &mut ChaCha8Rng| {
-        let primary = a.element.unwrap_or_else(|| Element::from_index(rng.random_range(0..Element::COUNT)));
-        let secondary = rng.random_bool(0.4).then(|| Element::from_index(rng.random_range(0..Element::COUNT)));
+        let primary = a
+            .element
+            .unwrap_or_else(|| Element::from_index(rng.random_range(0..Element::COUNT)));
+        let secondary = rng
+            .random_bool(0.4)
+            .then(|| Element::from_index(rng.random_range(0..Element::COUNT)));
         Types { primary, secondary }
     };
-    let build_of = |rng: &mut ChaCha8Rng| a.build.unwrap_or_else(|| Build::from_index(rng.random_range(0..Build::COUNT)));
+    let build_of = |rng: &mut ChaCha8Rng| {
+        a.build
+            .unwrap_or_else(|| Build::from_index(rng.random_range(0..Build::COUNT)))
+    };
     match a.mode {
         Mode::Random => {
             let v = (0..a.count)
                 .map(|_| {
                     let g = Genome::from_seed(rng.random());
-                    let stage = a.stage.unwrap_or_else(|| Stage::from_index(rng.random_range(0..Stage::COUNT)));
+                    let stage = a
+                        .stage
+                        .unwrap_or_else(|| Stage::from_index(rng.random_range(0..Stage::COUNT)));
                     let (t, b) = (types(&mut rng), build_of(&mut rng));
                     render_svg(&g, stage, b, t, rng.random_range(0..=100))
                 })
@@ -89,7 +108,10 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
             (v, a.cols.unwrap_or(10))
         }
         Mode::Stages => {
-            let stages: Vec<Stage> = a.stage.map(|s| vec![s]).unwrap_or_else(|| Stage::ALL.to_vec());
+            let stages: Vec<Stage> = a
+                .stage
+                .map(|s| vec![s])
+                .unwrap_or_else(|| Stage::ALL.to_vec());
             let mut v = vec![];
             for stage in stages {
                 for _ in 0..20 {
@@ -101,7 +123,9 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
             (v, a.cols.unwrap_or(5))
         }
         Mode::Types => {
-            let genomes: Vec<Genome> = (0..Element::COUNT).map(|_| Genome::from_seed(rng.random())).collect();
+            let genomes: Vec<Genome> = (0..Element::COUNT)
+                .map(|_| Genome::from_seed(rng.random()))
+                .collect();
             let mut v = vec![];
             for stage in [Stage::Egg, Stage::Larva, Stage::Adult, Stage::Elder] {
                 for (i, e) in Element::ALL.iter().enumerate() {
@@ -131,12 +155,27 @@ fn parts(seed: u64) -> Vec<String> {
     let mut row = |cells: Vec<String>| {
         let pad = 14 - cells.len();
         v.extend(cells);
-        v.extend(std::iter::repeat_n(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"/>"#.to_string(), pad));
+        v.extend(std::iter::repeat_n(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"/>"#.to_string(),
+            pad,
+        ));
     };
-    row(Eyes::ALL.iter().map(|&e| r(Genome { eyes: e, ..base })).collect());
-    row(Brows::ALL.iter().map(|&b| r(Genome { brows: b, ..base })).collect());
-    row(Mouth::ALL.iter().map(|&m| r(Genome { mouth: m, ..base })).collect());
-    row(Ears::ALL.iter().map(|&e| r(Genome { ears: e, ..base })).collect());
+    row(Eyes::ALL
+        .iter()
+        .map(|&e| r(Genome { eyes: e, ..base }))
+        .collect());
+    row(Brows::ALL
+        .iter()
+        .map(|&b| r(Genome { brows: b, ..base }))
+        .collect());
+    row(Mouth::ALL
+        .iter()
+        .map(|&m| r(Genome { mouth: m, ..base }))
+        .collect());
+    row(Ears::ALL
+        .iter()
+        .map(|&e| r(Genome { ears: e, ..base }))
+        .collect());
     v
 }
 

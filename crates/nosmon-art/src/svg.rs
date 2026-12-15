@@ -67,7 +67,11 @@ impl Svg {
             n(ry)
         );
         if outlined {
-            let _ = write!(self.buf, r#" stroke="{OUTLINE}" stroke-width="{}""#, n(STROKE));
+            let _ = write!(
+                self.buf,
+                r#" stroke="{OUTLINE}" stroke-width="{}""#,
+                n(STROKE)
+            );
         }
         self.buf.push_str("/>");
     }

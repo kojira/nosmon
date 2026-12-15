@@ -55,12 +55,19 @@ pub fn head_fin(svg: &mut Svg) {
 }
 
 pub fn droplet(svg: &mut Svg) {
-    svg.path("M14 -18Q24 -4 22 2Q20 10 14 10Q8 10 6 2Q4 -4 14 -18Z", "#9fd4ff");
+    svg.path(
+        "M14 -18Q24 -4 22 2Q20 10 14 10Q8 10 6 2Q4 -4 14 -18Z",
+        "#9fd4ff",
+    );
     svg.circle(11.0, 0.0, 2.0, "#ffffff", false);
 }
 
 pub fn bubbles(svg: &mut Svg) {
-    for (x, y, r) in [(-14.0, -10.0, 7.0), (-24.0, -26.0, 5.0), (-12.0, -36.0, 3.5)] {
+    for (x, y, r) in [
+        (-14.0, -10.0, 7.0),
+        (-24.0, -26.0, 5.0),
+        (-12.0, -36.0, 3.5),
+    ] {
         svg.circle(x, y, r, "#d8f0ffcc", true);
         svg.circle(x - r * 0.35, y - r * 0.35, r * 0.25, "#ffffff", false);
     }
@@ -81,12 +88,18 @@ pub fn mane(svg: &mut Svg, r: Pt) {
 }
 
 pub fn fire_tail(svg: &mut Svg) {
-    svg.path("M-6 8Q16 4 22 -14Q20 -28 30 -40Q42 -20 30 0Q20 14 -6 14Z", FIRE);
+    svg.path(
+        "M-6 8Q16 4 22 -14Q20 -28 30 -40Q42 -20 30 0Q20 14 -6 14Z",
+        FIRE,
+    );
     svg.fill("M12 2Q24 -8 28 -24Q34 -10 26 2Z", FIRE2);
 }
 
 pub fn flame(svg: &mut Svg) {
-    svg.path("M0 4Q-14 -6 -6 -20Q-2 -28 0 -38Q14 -24 10 -10Q14 -4 0 4Z", FIRE);
+    svg.path(
+        "M0 4Q-14 -6 -6 -20Q-2 -28 0 -38Q14 -24 10 -10Q14 -4 0 4Z",
+        FIRE,
+    );
     svg.fill("M0 0Q-6 -8 0 -20Q6 -10 0 0Z", FIRE2);
 }
 
@@ -94,7 +107,17 @@ pub fn flame(svg: &mut Svg) {
 pub fn swirl_wings(svg: &mut Svg, half_w: f32) {
     for s in [-1.0f32, 1.0] {
         let x = s * (half_w + 10.0);
-        svg.path(&format!("M{} 6Q{} -30 {} -26Q{} -4 {} 10Z", n(s * half_w * 0.8), n(x), n(x + s * 18.0), n(x + s * 8.0), n(s * half_w * 0.8)), MINT);
+        svg.path(
+            &format!(
+                "M{} 6Q{} -30 {} -26Q{} -4 {} 10Z",
+                n(s * half_w * 0.8),
+                n(x),
+                n(x + s * 18.0),
+                n(x + s * 8.0),
+                n(s * half_w * 0.8)
+            ),
+            MINT,
+        );
         svg.line(&swirl_d(x + s * 4.0, -10.0, 8.0), 2.5);
     }
 }
@@ -115,7 +138,13 @@ pub fn rock_shell(svg: &mut Svg) {
 }
 
 pub fn sand(svg: &mut Svg) {
-    for (x, y) in [(-44.0, 2.0), (-34.0, 6.0), (36.0, 4.0), (46.0, 0.0), (28.0, 8.0)] {
+    for (x, y) in [
+        (-44.0, 2.0),
+        (-34.0, 6.0),
+        (36.0, 4.0),
+        (46.0, 0.0),
+        (28.0, 8.0),
+    ] {
         svg.circle(x, y, 3.0, "#e0c48c", false);
     }
 }
