@@ -104,6 +104,8 @@ pub struct RunawayState {
     pub pickups: BTreeMap<String, Timestamp>,
     /// "おかえり" from residents of the visiting room.
     pub send_homes: BTreeSet<String>,
+    /// While at the lab: "おむかえ" from other rooms, room → pubkey → time.
+    pub adoptions: BTreeMap<String, BTreeMap<String, Timestamp>>,
 }
 
 /// Counted time (excluding dormancy, visiting and bot downtime).
@@ -208,7 +210,41 @@ impl Monster {
     }
 
     /// Call when the bot starts again: time while it was stopped is skipped.
+    /// Every absolute timer moves forward by the downtime.
     pub fn resume(&mut self, now: Timestamp) {
-        self.times.last_tick_at = now;
+        let offset = now.saturating_sub(self.times.last_tick_at);
+        self.shift_timers(offset);
+        self.times.last_tick_at = self.times.last_tick_at.max(now);
+    }
+
+    /// Moves every absolute timer `offset` seconds later, so a span of
+    /// time (bot downtime, dormancy) is not counted by any of them.
+    pub fn shift_timers(&mut self, offset: u64) {
+        if offset == 0 {
+            return;
+        }
+        let add = |t: &mut Timestamp| *t += offset;
+        match &mut self.location {
+            Location::Home => {}
+            Location::Visiting { since, .. } | Location::Lab { since, .. } => add(since),
+        }
+        add(&mut self.times.born_at);
+        let lim = &mut self.care_limits;
+        let r = &mut self.runaway;
+        [
+            &mut self.times.last_care_at,
+            &mut lim.last_room_care,
+            &mut r.lonely_since,
+            &mut r.content_since,
+        ]
+        .into_iter()
+        .flatten()
+        .for_each(add);
+        lim.last_by_person.values_mut().for_each(add);
+        r.pickups.values_mut().for_each(add);
+        r.adoptions
+            .values_mut()
+            .flat_map(|v| v.values_mut())
+            .for_each(add);
     }
 }

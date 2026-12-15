@@ -139,3 +139,34 @@ fn lab_after_14_days_then_pickup_or_adoption() {
     assert_eq!(other.home, "new-room");
     assert_eq!(other.location, Location::Home);
 }
+
+#[test]
+fn adoption_needs_three_speakers_of_one_room() {
+    use nosmon_core::runaway::adopt_vote;
+    let mut clock = FakeClock::new(T0);
+    let mut m = neglected(&mut clock);
+    assert!(
+        !adopt_vote(&mut m, "other", "a", clock.now),
+        "not at the lab"
+    );
+    run_hours(&mut m, &mut clock, 14 * 24);
+    assert!(matches!(m.location, Location::Lab { .. }));
+    assert!(
+        !adopt_vote(&mut m, HOME, "a", clock.now),
+        "home uses pickup"
+    );
+    assert!(!adopt_vote(&mut m, "other", "a", clock.now));
+    assert!(
+        !adopt_vote(&mut m, "other", "a", clock.now),
+        "same person twice"
+    );
+    assert!(
+        !adopt_vote(&mut m, "third", "b", clock.now),
+        "votes are per room"
+    );
+    assert!(!adopt_vote(&mut m, "other", "b", clock.now));
+    assert!(adopt_vote(&mut m, "other", "c", clock.now + HOUR));
+    assert_eq!(m.home, "other");
+    assert_eq!(m.location, Location::Home);
+    assert!(m.runaway.adoptions.is_empty());
+}

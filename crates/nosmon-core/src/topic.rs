@@ -72,8 +72,42 @@ pub struct TopicLimiter {
 }
 
 impl TopicLimiter {
+    /// Points `pubkey` may still add this hour.
+    pub fn remaining(&self, pubkey: &str, now: Timestamp) -> f32 {
+        match self.used.get(pubkey) {
+            Some(&(hour, used)) if hour == now / HOUR => (TOPIC_CAP_PER_HOUR - used).max(0.0),
+            _ => TOPIC_CAP_PER_HOUR,
+        }
+    }
+
+    /// Adds already scored `points` to `scores`, capped per person and hour.
+    pub fn take(
+        &mut self,
+        pubkey: &str,
+        points: &[(Element, f32)],
+        now: Timestamp,
+        scores: &mut TypeScores,
+    ) -> f32 {
+        let hour = now / HOUR;
+        let entry = self.used.entry(pubkey.to_owned()).or_insert((hour, 0.0));
+        if entry.0 != hour {
+            *entry = (hour, 0.0);
+        }
+        let mut added = 0.0;
+        for &(e, pts) in points {
+            let take = pts.min((TOPIC_CAP_PER_HOUR - entry.1).max(0.0));
+            if take > 0.0 {
+                scores.add(e, take);
+                entry.1 += take;
+                added += take;
+            }
+        }
+        added
+    }
+
     /// Scores `text` from `pubkey` and adds capped points to `scores`.
-    /// The text is only borrowed; nothing of it is kept.
+    /// The text is only borrowed; nothing of it is kept. A person at the
+    /// cap is not scored at all.
     pub fn apply(
         &mut self,
         scorer: &dyn TopicScorer,
@@ -82,24 +116,20 @@ impl TopicLimiter {
         now: Timestamp,
         scores: &mut TypeScores,
     ) -> f32 {
-        if skip_topic(text) {
+        if skip_topic(text) || self.remaining(pubkey, now) <= 0.0 {
             return 0.0;
         }
+        let points = scorer.score(text);
+        self.take(pubkey, &points, now, scores)
+    }
+
+    /// Forgets people whose hour has passed (keeps memory bounded).
+    pub fn purge(&mut self, now: Timestamp) {
         let hour = now / HOUR;
-        let entry = self.used.entry(pubkey.to_owned()).or_insert((hour, 0.0));
-        if entry.0 != hour {
-            *entry = (hour, 0.0);
-        }
-        let mut added = 0.0;
-        for (e, pts) in scorer.score(text) {
-            let room = (TOPIC_CAP_PER_HOUR - entry.1).max(0.0);
-            let take = pts.min(room);
-            if take > 0.0 {
-                scores.add(e, take);
-                entry.1 += take;
-                added += take;
-            }
-        }
-        added
+        self.used.retain(|_, (h, _)| *h == hour);
+    }
+
+    pub fn tracked(&self) -> usize {
+        self.used.len()
     }
 }

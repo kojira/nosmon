@@ -78,3 +78,28 @@ fn topic_keywords_and_hourly_cap() {
     clock.advance(HOUR);
     assert!(lim.apply(&s, "a", "雨と海と川の話をしよう", clock.now, &mut t) > 0.0);
 }
+
+struct Counting(std::cell::Cell<u32>);
+
+impl TopicScorer for Counting {
+    fn score(&self, _: &str) -> Vec<(Element, f32)> {
+        self.0.set(self.0.get() + 1);
+        vec![(Element::Fire, 2.0)]
+    }
+}
+
+#[test]
+fn capped_person_is_not_scored_and_old_hours_are_purged() {
+    let s = Counting(std::cell::Cell::new(0));
+    let mut lim = TopicLimiter::default();
+    let mut t = TypeScores::default();
+    let now = 1_800_000_000 / HOUR * HOUR;
+    for _ in 0..5 {
+        lim.apply(&s, "a", "火の話をしよう", now, &mut t);
+    }
+    assert_eq!(s.0.get(), 2, "scorer skipped once the cap is reached");
+    lim.apply(&s, "b", "火の話をしよう", now, &mut t);
+    assert_eq!(lim.tracked(), 2);
+    lim.purge(now + HOUR);
+    assert_eq!(lim.tracked(), 0);
+}

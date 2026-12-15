@@ -49,6 +49,9 @@ pub struct MonsterSnap {
     pub content_since: Option<u64>,
     pub pickups: BTreeMap<String, u64>,
     pub send_homes: Vec<String>,
+    /// Lab adoption votes: room → pubkey → time.
+    #[serde(default)]
+    pub adoptions: BTreeMap<String, BTreeMap<String, u64>>,
     pub carers: BTreeMap<String, u32>,
 }
 
@@ -151,6 +154,7 @@ impl MonsterSnap {
             content_since: m.runaway.content_since,
             pickups: m.runaway.pickups.clone(),
             send_homes: m.runaway.send_homes.iter().cloned().collect(),
+            adoptions: m.runaway.adoptions.clone(),
             carers: m.carers.clone(),
         }
     }
@@ -234,6 +238,7 @@ impl MonsterSnap {
                 content_since: self.content_since,
                 pickups: self.pickups.clone(),
                 send_homes: self.send_homes.iter().cloned().collect(),
+                adoptions: self.adoptions.clone(),
             },
             carers: self.carers.clone(),
         })

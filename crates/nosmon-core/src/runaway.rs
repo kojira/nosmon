@@ -12,6 +12,8 @@ pub const NATURAL_RETURN_AFTER: u64 = 12 * HOUR;
 pub const PICKUP_WINDOW: u64 = 24 * HOUR;
 pub const PICKUPS_NEEDED: usize = 3;
 pub const SEND_HOMES_NEEDED: usize = 2;
+/// Speakers of another room needed to adopt a monster from the lab.
+pub const ADOPTIONS_NEEDED: usize = 3;
 pub const LAB_AFTER: u64 = 14 * DAY;
 /// Speakers count for pickup / sendhome when they spoke within this.
 pub const RECENT_SPEAKER: u64 = 7 * DAY;
@@ -158,6 +160,22 @@ pub fn send_home(m: &mut Monster, pubkey: &str, resident: bool) -> Vec<TickEvent
         }
     }
     ev
+}
+
+/// "おむかえ" for a monster at the lab from a speaker of another empty
+/// room `room`. The third distinct speaker within 24 hours makes `room` its
+/// new home. Returns true when the monster moved.
+pub fn adopt_vote(m: &mut Monster, room: &str, pubkey: &str, now: Timestamp) -> bool {
+    if !matches!(m.location, Location::Lab { .. }) || room == m.home {
+        return false;
+    }
+    let votes = m.runaway.adoptions.entry(room.to_owned()).or_default();
+    votes.retain(|_, t| now < *t + PICKUP_WINDOW);
+    votes.insert(pubkey.to_owned(), now);
+    if votes.len() < ADOPTIONS_NEEDED {
+        return false;
+    }
+    adopt_from_lab(m, room)
 }
 
 /// Lab pickup by another room: the monster moves in there for good.

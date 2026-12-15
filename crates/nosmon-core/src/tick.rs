@@ -86,7 +86,10 @@ pub fn tick(m: &mut Monster, ctx: &TickContext) -> Vec<TickEvent> {
         let dt = STEP.min(ctx.now - t);
         t += dt;
         m.types.decay(dt);
-        if !ctx.dormant {
+        if ctx.dormant {
+            // Dormancy is not counted by any timer (lab, runaway, cooldowns).
+            m.shift_timers(dt);
+        } else {
             decay_status(m, t, dt);
             if !m.is_away() {
                 m.times.stage_elapsed += dt;
