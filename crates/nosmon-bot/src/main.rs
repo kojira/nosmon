@@ -59,7 +59,7 @@ fn main() -> Result<()> {
                 relays: config.relays.clone(),
                 doctor_name: config.doctor_name.clone(),
                 about: nosmon_bot::texts::doctor_about(),
-                picture: None,
+                picture: Some(upload_doctor_picture(&config, &secrets)?),
                 lab,
             };
             let rt = tokio::runtime::Runtime::new()?;
@@ -89,4 +89,14 @@ fn init_logging() {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
     tracing_subscriber::fmt().with_env_filter(filter).init();
+}
+
+/// Uploads the doctor's portrait (512px PNG) and returns its URL.
+fn upload_doctor_picture(config: &Config, secrets: &Secrets) -> Result<String> {
+    let png = nosmon_art::png::render_png(&nosmon_art::doctor::doctor_svg(), 512)?;
+    let client = nosmon_bot::blossom::BlossomClient::new(&config.blossom_url);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_secs();
+    Ok(client.upload_png(&secrets.doctor, &png, now)?.url)
 }

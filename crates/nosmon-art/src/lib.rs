@@ -5,6 +5,7 @@ mod geom;
 mod svg;
 mod variants;
 
+pub mod doctor;
 pub mod genome;
 pub mod model;
 pub mod palette;
