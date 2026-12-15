@@ -56,9 +56,21 @@ impl Bot {
         }
     }
 
-    pub(crate) fn spoke_recently(&self, room: &str, pk: &str, now: Timestamp) -> bool {
+    /// `pk` spoke in `room` in the last 7 days before `command`. The
+    /// command itself is already recorded as speech and is not counted.
+    pub(crate) fn spoke_recently(
+        &self,
+        room: &str,
+        pk: &str,
+        now: Timestamp,
+        command: &Event,
+    ) -> bool {
         let since = now.saturating_sub(ACCOUNT_MIN_AGE);
-        self.db.speech_count(room, pk, since).unwrap_or(0) > 0
+        let have = self.db.speech_count(room, pk, since).unwrap_or(0);
+        let own = channel_of(command).as_deref() == Some(room)
+            && command.pubkey.to_hex() == pk
+            && !skewed(command.created_at.as_secs());
+        have > u32::from(own)
     }
 
     /// The bootstrap period: the first days after the database was created.

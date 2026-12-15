@@ -62,7 +62,9 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - Times are receipt times. An account counts as 7 days old 7 days after the
   bot first received something from it; messages whose `created_at` is more
   than 10 minutes off the receipt time count for nothing. "Spoke before"
-  (liveliness) means before the current 30-minute window.
+  (liveliness) means before the current 30-minute window. "Spoke here in
+  the last 7 days" (pickup, sendhome, lab pickup and adoption) never counts
+  the command message itself.
 - Normal stop (SIGTERM / Ctrl-C) logs every monster's state and the stop
   time; at the next start every timer and naming deadline moves later by
   the downtime. Messages are scored for topics on a separate thread (first

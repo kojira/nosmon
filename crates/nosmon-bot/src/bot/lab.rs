@@ -28,7 +28,8 @@ impl Bot {
         if occupied {
             return self.reply(&keys, room, event, &texts::room_taken(&m.name));
         }
-        if !self.spoke_recently(room, &author, now) || !self.account_old_enough(&author, now) {
+        if !self.spoke_recently(room, &author, now, event) || !self.account_old_enough(&author, now)
+        {
             return self.reply(&keys, room, event, &texts::lab_pickup_refused());
         }
         if room == m.home {
