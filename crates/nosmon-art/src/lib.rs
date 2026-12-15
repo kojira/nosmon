@@ -10,6 +10,7 @@ pub mod palette;
 pub mod parts;
 pub mod png;
 pub mod render;
+pub mod tile;
 
 pub use genome::Genome;
 pub use model::{Build, Element, Stage, Types};

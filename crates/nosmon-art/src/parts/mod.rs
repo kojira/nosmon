@@ -3,5 +3,11 @@
 
 pub mod anchors;
 pub mod body;
+pub mod brows;
+pub mod cheeks;
+pub mod ears;
 pub mod egg;
+pub mod eyes;
+pub mod face;
+pub mod mouth;
 pub mod shapes;

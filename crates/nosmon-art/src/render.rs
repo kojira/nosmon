@@ -4,7 +4,7 @@ use crate::genome::Genome;
 use crate::model::{Build, Stage, Types};
 use crate::palette::{palette, Palette, STROKE};
 use crate::parts::anchors::Anchors;
-use crate::parts::{body, egg};
+use crate::parts::{body, ears, egg, face};
 use crate::svg::{n, Svg};
 
 /// Canvas size of the SVG viewBox.
@@ -44,18 +44,22 @@ fn ground_shadow(svg: &mut Svg, cx: f32, y: f32, rx: f32) {
     svg.ellipse(cx, y, rx, 8.0, "#00000022", false);
 }
 
-fn creature(svg: &mut Svg, _g: &Genome, a: &Anchors, pal: &Palette) {
+fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette) {
+    ears::draw_back(svg, g.ears, a, pal);
     let body = pal.body.hex();
-    for d in &a.body_paths {
-        svg.path(d, &body);
-    }
-    svg.raw(&format!(r#"<clipPath id="body"><path d="{}"/></clipPath>"#, a.body_d()));
-    svg.raw(r#"<g clip-path="url(#body)">"#);
-    if let Some(((bx, by), (rx, ry))) = a.belly {
-        svg.ellipse(bx, by, rx, ry, &pal.belly.hex(), false);
-    }
-    svg.raw("</g>");
-    for d in &a.body_paths {
+    // Each body path is filled, decorated inside its own clip, then outlined,
+    // so stacked shapes (snowman) overlap cleanly.
+    for (i, d) in a.body_paths.iter().enumerate() {
+        svg.fill(d, &body);
+        svg.raw(&format!(r#"<clipPath id="body{i}"><path d="{d}"/></clipPath><g clip-path="url(#body{i})">"#));
+        if i == 0 {
+            if let Some(((bx, by), (rx, ry))) = a.belly {
+                svg.ellipse(bx, by, rx, ry, &pal.belly.hex(), false);
+            }
+        }
+        svg.raw("</g>");
         svg.line(d, STROKE);
     }
+    face::draw(svg, g, a, pal, false);
+    ears::draw_front(svg, g.ears, a, pal);
 }
