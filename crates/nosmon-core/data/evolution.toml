@@ -1,0 +1,26 @@
+# Branching rules evaluated only when the stage changes.
+
+[larva]
+# Distinct warmers at hatching >= this → "lively", else "mellow".
+lively_min_warmers = 3
+
+[adult]
+# Fewer total cares than this during the larva stage → sulky.
+min_cares = 10
+# Average wellbeing (0..100) below this → sulky.
+min_wellbeing = 40.0
+# Share of feed among cares needed for sturdy.
+feed_share = 0.35
+# Share of play among cares needed for nimble.
+play_share = 0.35
+# Average speakers at care time needed for clever.
+clever_speakers = 3.0
+
+[ostrich]
+# Play share during the larva stage.
+play_share = 0.40
+# Probability (percent) of actually becoming an ostrich when eligible.
+chance_percent = 70
+# Play share at which the larva starts to show a longer neck.
+hint_play_share = 0.30
+excluded_types = ["flying", "robo"]

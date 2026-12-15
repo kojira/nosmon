@@ -1,0 +1,16 @@
+# Fallback keyword dictionary for topic scoring (folded text, substring match).
+# The real scorer (ruri-v3-30m embeddings) lives in the bot crate.
+points_per_hit = 1.0
+
+[words]
+grass = ["くさ", "はな", "もり", "やさい", "しょくぶつ", "plant", "flower", "forest"]
+thunder = ["かみなり", "でんき", "雷", "電気", "thunder", "electric"]
+water = ["あめ", "うみ", "かわ", "雨", "海", "川", "rain", "sea", "ocean"]
+fire = ["ひ", "ほのお", "あつい", "火", "炎", "暑", "fire", "hot"]
+wind = ["かぜ", "風", "たいふう", "台風", "wind", "storm"]
+earth = ["つち", "いし", "やま", "土", "石", "山", "rock", "mountain"]
+flying = ["そら", "とり", "ひこうき", "空", "鳥", "sky", "bird", "plane"]
+robo = ["ろぼ", "こーど", "ぷろぐらむ", "ai", "code", "rust", "robot"]
+ice = ["こおり", "ゆき", "さむい", "氷", "雪", "寒", "snow", "cold"]
+light = ["ひかり", "あさ", "たいよう", "光", "朝", "太陽", "sun", "light"]
+dark = ["やみ", "よる", "ねむい", "闇", "夜", "night", "dark"]
