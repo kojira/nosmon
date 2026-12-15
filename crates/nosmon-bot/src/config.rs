@@ -31,6 +31,9 @@ pub struct Config {
     pub lab_room: String,
     #[serde(default = "doctor_name")]
     pub doctor_name: String,
+    /// Lightning address shown on the doctor's profile (zaps go there).
+    #[serde(default)]
+    pub doctor_lud16: Option<String>,
     /// Optional file with banned room ids, one per line (# comments).
     #[serde(default)]
     pub blocklist_file: Option<PathBuf>,

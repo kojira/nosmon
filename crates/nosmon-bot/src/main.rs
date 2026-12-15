@@ -60,6 +60,7 @@ fn main() -> Result<()> {
                 doctor_name: config.doctor_name.clone(),
                 about: nosmon_bot::texts::doctor_about(),
                 picture: Some(upload_doctor_picture(&config, &secrets)?),
+                lud16: config.doctor_lud16.clone(),
                 lab,
             };
             let rt = tokio::runtime::Runtime::new()?;

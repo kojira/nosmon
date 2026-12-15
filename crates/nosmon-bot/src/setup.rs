@@ -14,6 +14,7 @@ pub struct SetupOptions {
     pub doctor_name: String,
     pub about: String,
     pub picture: Option<String>,
+    pub lud16: Option<String>,
     /// `Some((name, about))` creates the lab room.
     pub lab: Option<(String, String)>,
 }
@@ -22,6 +23,9 @@ pub fn profile_json(o: &SetupOptions) -> serde_json::Value {
     let mut v = json!({ "name": o.doctor_name, "about": o.about, "bot": true });
     if let Some(p) = &o.picture {
         v["picture"] = json!(p);
+    }
+    if let Some(l) = &o.lud16 {
+        v["lud16"] = json!(l);
     }
     v
 }
@@ -71,11 +75,13 @@ mod tests {
             doctor_name: "doc".into(),
             about: "a".into(),
             picture: None,
+            lud16: Some("doc@example.com".into()),
             lab: None,
         };
         let v = profile_json(&o);
         assert_eq!(v["bot"], true);
         assert!(v.get("picture").is_none());
+        assert_eq!(v["lud16"], "doc@example.com");
         assert_eq!(lab_json("lab", "x")["name"], "lab");
     }
 }

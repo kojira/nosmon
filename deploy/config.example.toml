@@ -16,6 +16,8 @@ lab_room = "0000000000000000000000000000000000000000000000000000000000000000"
 # state_relays = ["wss://x.kojira.io", "wss://r.kojira.io", "wss://n.kojira.io", "wss://yabu.me"]
 # Room relay hints kept in total (public wss:// hosts only). Default:
 # relay_hints_max = 32
+# Lightning address on the doctor's profile (zaps go there).
+# doctor_lud16 = "doctor@example.com"
 # Rooms whose first history import keeps past speech at created_at (all
 # history, up to 500 messages) during the bootstrap period; watched from start. Empty (default) = the lab room only.
 # bootstrap_rooms = []
