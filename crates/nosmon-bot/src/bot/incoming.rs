@@ -1,10 +1,11 @@
 //! Routing of incoming kind 40/41/42 events.
 
 use anyhow::Result;
-use nostr_sdk::prelude::{Event, Kind, PublicKey, RelayUrl, ToBech32};
+use nostr_sdk::prelude::{Event, Kind, PublicKey, ToBech32};
 
 use super::Bot;
 use crate::clock::wall_now;
+use crate::relay_hint::public_relay_hint;
 
 /// Relay hints kept per room.
 const ROOM_RELAYS_MAX: u32 = 3;
@@ -23,7 +24,8 @@ pub fn channel_of(event: &Event) -> Option<String> {
         .map(|t| t[1].clone())
 }
 
-/// Relay hint (third field) of the room's e tag, when it is a valid URL.
+/// Relay hint (third field) of the room's e tag, when it is a public
+/// `wss://` relay (see [`public_relay_hint`]).
 pub fn room_hint_of(event: &Event, room: &str) -> Option<String> {
     event
         .tags
@@ -33,8 +35,7 @@ pub fn room_hint_of(event: &Event, room: &str) -> Option<String> {
             t.first().map(String::as_str) == Some("e") && t.get(1).map(String::as_str) == Some(room)
         })
         .and_then(|t| t.get(2))
-        .and_then(|u| RelayUrl::parse(u).ok())
-        .map(|u| u.to_string())
+        .and_then(|u| public_relay_hint(u))
 }
 
 /// True when `pk` is mentioned by a p tag or a `nostr:npub…` in the text.
@@ -66,7 +67,8 @@ impl Bot {
 
     pub(crate) fn note_room_hint(&self, room: &str, event: &Event) {
         if let Some(url) = room_hint_of(event, room) {
-            let _ = self.db.add_room_relay(room, &url, ROOM_RELAYS_MAX);
+            let total = self.config.relay_hints_max;
+            let _ = self.db.add_room_relay(room, &url, ROOM_RELAYS_MAX, total);
         }
     }
 

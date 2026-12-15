@@ -70,7 +70,10 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   the downtime. Messages are scored for topics on a separate thread (first
   500 characters, keyword fallback when the queue is full); a failed picture
   upload is not retried for 30 minutes.
-- State events also go to the rooms' relay hints and `state_relays`.
+- State events also go to the rooms' relay hints and `state_relays`. A room
+  relay hint is kept only when it is `wss://` on a public host name (no IP
+  literal, localhost, `.local` or `.internal`); at most 3 per room and
+  `relay_hints_max` (default 32) in total, after which no more are added.
 - Moderation: 5 commands per person per minute (extra ones are ignored); the
   room creator can say 「とめて」 to the doctor to stop the bot in that room;
   rooms listed in `blocklist_file` are ignored.

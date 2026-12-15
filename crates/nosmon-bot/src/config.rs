@@ -49,6 +49,9 @@ pub struct Config {
     /// Length of the bootstrap period from the database creation, in days.
     #[serde(default = "seven")]
     pub bootstrap_days: u64,
+    /// Room relay hints kept in total (each is a relay the bot connects to).
+    #[serde(default = "thirty_two")]
+    pub relay_hints_max: u32,
 }
 
 /// Thresholds for the embedding topic scorer.
@@ -80,6 +83,9 @@ fn five() -> u32 {
 }
 fn seven() -> u64 {
     7
+}
+fn thirty_two() -> u32 {
+    32
 }
 fn state_relays() -> Vec<String> {
     vec!["wss://x.kojira.io".into(), "wss://yabu.me".into()]

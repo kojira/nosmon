@@ -10,6 +10,7 @@ pub mod entry;
 pub mod intro;
 pub mod keys;
 pub mod ratelimit;
+pub mod relay_hint;
 pub mod run;
 pub mod secrets;
 pub mod snapshot;

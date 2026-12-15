@@ -13,6 +13,7 @@ use crate::blossom::sha256_hex;
 use crate::clock::wall_now;
 use crate::config::STATE_KIND;
 use crate::entry::Entry;
+use crate::relay_hint::public_relay_hint;
 use crate::texts;
 
 /// Hourly state refresh (game time).
@@ -165,7 +166,9 @@ impl Bot {
     fn state_relays(&self, m: &nosmon_core::monster::Monster) -> Vec<String> {
         let mut v = self.config.state_relays.clone();
         for room in [m.home.as_str(), m.current_room()] {
-            v.extend(self.db.room_relays(room).unwrap_or_default());
+            let hints = self.db.room_relays(room).unwrap_or_default();
+            // Rows stored before hints were checked are filtered here too.
+            v.extend(hints.iter().filter_map(|u| public_relay_hint(u)));
         }
         v.sort();
         v.dedup();

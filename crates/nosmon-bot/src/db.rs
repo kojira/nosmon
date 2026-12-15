@@ -246,12 +246,16 @@ impl Db {
         Ok(())
     }
 
-    /// Adds a relay hint for `room`, keeping at most `max` per room.
-    pub fn add_room_relay(&self, room: &str, url: &str, max: u32) -> Result<()> {
+    /// Adds a relay hint for `room`, keeping at most `per_room` per room
+    /// and `total` distinct URLs overall; beyond that nothing is added.
+    pub fn add_room_relay(&self, room: &str, url: &str, per_room: u32, total: u32) -> Result<()> {
         self.conn.execute(
             "INSERT OR IGNORE INTO room_relays (room, url)
-             SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM room_relays WHERE room = ?1) < ?3",
-            params![room, url, max],
+             SELECT ?1, ?2
+             WHERE (SELECT COUNT(*) FROM room_relays WHERE room = ?1) < ?3
+               AND (EXISTS (SELECT 1 FROM room_relays WHERE url = ?2)
+                    OR (SELECT COUNT(DISTINCT url) FROM room_relays) < ?4)",
+            params![room, url, per_room, total],
         )?;
         Ok(())
     }
