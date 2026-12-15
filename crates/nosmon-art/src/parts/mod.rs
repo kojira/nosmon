@@ -15,3 +15,6 @@ pub mod elder;
 pub mod limbs;
 pub mod pattern;
 pub mod tail;
+pub mod types;
+pub mod types_art;
+pub mod types_art2;

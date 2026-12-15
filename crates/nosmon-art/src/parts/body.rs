@@ -223,3 +223,8 @@ pub fn adult(shape: BodyShape, build: Build) -> Anchors {
         belly: Some((xf.p(0.0, 30.0), (l.half_w * sx * 0.55, (hip_y - xf.p(0.0, 30.0).1).max(14.0) + 8.0))),
     }
 }
+
+/// Anchors around an egg, used only to seat element ornaments.
+pub fn egg(cx: f32, cy: f32, rx: f32, ry: f32) -> Anchors {
+    ellipse_anchors(cx, cy, rx, ry)
+}

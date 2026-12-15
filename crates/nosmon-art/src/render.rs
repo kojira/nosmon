@@ -4,6 +4,7 @@ use crate::genome::{AdultFrame, ElderTrait, Genome, Legs, Tail};
 use crate::model::{Build, Stage, Types};
 use crate::palette::{palette, Palette, STROKE};
 use crate::parts::anchors::Anchors;
+use crate::parts::types::{self as ornaments, Layer};
 use crate::parts::{body, ears, egg, elder, face, limbs, pattern, tail};
 use crate::svg::{n, Svg};
 
@@ -22,19 +23,23 @@ pub fn render_svg(genome: &Genome, stage: Stage, build: Build, types: Types, war
     match stage {
         Stage::Egg => {
             ground_shadow(&mut svg, 128.0, 226.0, 60.0);
+            let (cx, cy, rx, ry) = egg::shell_geom(genome.shell_shape);
+            let a = body::egg(cx, cy, rx, ry);
+            ornaments::draw(&mut svg, Layer::Back, types, stage, &a, ornament_pick(genome));
             egg::draw(&mut svg, genome.shell_shape, genome.shell_pattern, &pal, warmth);
+            ornaments::draw(&mut svg, Layer::Front, types, stage, &a, ornament_pick(genome));
         }
         Stage::Larva => {
             let a = body::larva(genome.larva_shape);
             ground_shadow(&mut svg, a.face.0, a.ground + 4.0, a.half_w * 0.8);
-            creature(&mut svg, genome, &a, &pal, None, false);
+            creature(&mut svg, genome, &a, &pal, None, false, types, stage);
         }
         Stage::Adult | Stage::Elder => {
             let frame = genome.adult_frame(build);
             let a = body::adult(frame.body, build);
             ground_shadow(&mut svg, 128.0, a.ground + 4.0, a.half_w * 0.85);
             let elder = stage == Stage::Elder;
-            creature(&mut svg, genome, &a, &pal, Some(frame), elder);
+            creature(&mut svg, genome, &a, &pal, Some(frame), elder, types, stage);
         }
     }
     svg.raw("</svg>");
@@ -46,7 +51,10 @@ fn ground_shadow(svg: &mut Svg, cx: f32, y: f32, rx: f32) {
 }
 
 /// Draws a hatched creature. `frame` is `None` for larvae (no limbs).
-fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, frame: Option<AdultFrame>, elder: bool) {
+#[allow(clippy::too_many_arguments)]
+fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, frame: Option<AdultFrame>, elder: bool, types: Types, stage: Stage) {
+    let pick = ornament_pick(g);
+    ornaments::draw(svg, Layer::Back, types, stage, a, pick);
     if let Some(f) = frame {
         if g.tail != Tail::None && f.legs != Legs::TailOnly {
             tail::draw(svg, g.tail, a, pal);
@@ -87,10 +95,16 @@ fn creature(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, frame: Option
             limbs::draw_arms(svg, f.arms, a, pal);
         }
     }
+    ornaments::draw(svg, Layer::Front, types, stage, a, pick);
     let bushy = elder && g.elder_trait == ElderTrait::BushyBrows;
     face::draw(svg, g, a, pal, bushy);
     ears::draw_front(svg, g.ears, a, pal);
     if elder {
         elder::draw(svg, g.elder_trait, a);
     }
+}
+
+/// Which of the three element ornaments a creature shows first.
+fn ornament_pick(g: &Genome) -> usize {
+    (g.seed % 3) as usize
 }
