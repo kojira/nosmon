@@ -18,9 +18,9 @@ use crate::topic::HybridScorer;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 const HISTORY_SECS: u64 = 7 * 24 * 3600;
 const SUB_ID: &str = "nosmon";
-/// Live subscriptions start this far back; history fetches end here, so a
-/// message is either history (only counted) or live (answered), never both.
-const LIVE_BACK: u64 = 600;
+/// Live subscriptions start this far back. History fetches skip commands
+/// (see `Bot::handle_history`), so commands are only answered live.
+const LIVE_BACK: u64 = 3600;
 
 pub type SharedBot = Arc<Mutex<Bot>>;
 
@@ -168,14 +168,12 @@ impl Net {
             return Ok(());
         };
         let since = Timestamp::from_secs(wall_now().saturating_sub(HISTORY_SECS));
-        let until = Timestamp::from_secs(wall_now().saturating_sub(LIVE_BACK + 1));
         let filters = vec![
             Filter::new().kind(Kind::ChannelCreation).id(id),
             Filter::new()
                 .kind(Kind::ChannelMessage)
                 .event(id)
                 .since(since)
-                .until(until)
                 .limit(500),
         ];
         let events = self

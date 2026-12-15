@@ -51,9 +51,13 @@ impl Bot {
     }
 
     /// Past messages of a room (fetched when the room is first seen): only
-    /// who and when are kept, nothing is answered.
+    /// who and when are kept. Commands are skipped here and left to the live
+    /// subscription so they are answered exactly once.
     pub fn handle_history(&mut self, event: &Event) -> Result<()> {
         if event.kind != Kind::ChannelMessage || self.is_bot(&event.pubkey) {
+            return Ok(());
+        }
+        if self.is_command(event) {
             return Ok(());
         }
         if !self.db.mark_seen(&event.id.to_hex(), self.now())? {
@@ -108,6 +112,12 @@ impl Bot {
             None => self.doctor_command(&room, event),
             Some(id) => self.monster_command(&id, &room, event),
         }
+    }
+
+    /// Mentions the doctor or a monster.
+    fn is_command(&self, event: &Event) -> bool {
+        mentions(event, &self.doctor.public_key())
+            || self.monster_by_pk.keys().any(|pk| mentions(event, pk))
     }
 
     /// Topic points for monsters in `room`; returns them as JSON for the
