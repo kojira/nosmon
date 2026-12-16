@@ -111,6 +111,9 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - Care words work without a mention: a message that is only 「あたためる」,
   「ごはん りんご」 and so on goes to the room's nosmon (also when said to the
   doctor). Everyone who chats counts toward liveliness, new speakers too.
+- Warming an egg needs no lively room, only the waiting times, so someone
+  alone can raise a nosmon. Replies are signed at least one second after the
+  message they answer, so clients that sort by `created_at` show them below it.
 
 ### Tests
 
