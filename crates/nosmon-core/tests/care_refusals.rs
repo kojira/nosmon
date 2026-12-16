@@ -46,15 +46,11 @@ fn room_and_person_cooldowns() {
         }
     );
     assert!(refusal_text(Lang::Ja, "ぽち", &r).contains("あと 5分"));
-    let now = clock.advance(6 * MINUTE);
-    let r = do_care(&mut m, "a", CareKind::Play, None, now, 2).unwrap_err();
-    assert_eq!(
-        r,
-        Refusal::PersonCooldown {
-            remaining: 19 * MINUTE
-        }
-    );
-    assert!(refusal_text(Lang::En, "Pochi", &r).contains("19 min"));
+    // The per-person wait is no longer than the room's: once the room may
+    // be cared for again, the same person may do it.
+    let now = clock.advance(5 * MINUTE);
+    do_care(&mut m, "a", CareKind::Play, None, now, 2).unwrap();
+    let now = clock.advance(10 * MINUTE);
     do_care(&mut m, "b", CareKind::Play, None, now, 2).unwrap();
 }
 

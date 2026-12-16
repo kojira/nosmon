@@ -11,7 +11,7 @@ use crate::stats::{StatKind, Stats, StatusView};
 use crate::types::element_from_key;
 
 pub const ROOM_INTERVAL: u64 = 10 * MINUTE;
-pub const PERSON_INTERVAL: u64 = 30 * MINUTE;
+pub const PERSON_INTERVAL: u64 = 10 * MINUTE;
 pub const SNACKS_PER_DAY: u32 = 3;
 /// Mentions delivered later than this are not treated as care.
 pub const MAX_DELAY: u64 = 10 * MINUTE;
