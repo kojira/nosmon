@@ -63,7 +63,21 @@ fn warming_shortens_incubation_but_not_below_24h() {
     run_hours(&mut m, &mut clock, 1);
     assert_eq!(m.stage, Stage::Larva);
     assert_eq!(m.branch, Some(Branch::Mellow));
-    assert_eq!(nosmon_core::tick::egg_time(100), 24 * HOUR);
+    assert_eq!(nosmon_core::tick::egg_time(100, 1), 24 * HOUR);
+}
+
+#[test]
+fn more_warmers_hatch_sooner() {
+    use nosmon_core::tick::egg_time;
+    assert_eq!(egg_time(0, 0), 48 * HOUR);
+    assert_eq!(egg_time(6, 1), 36 * HOUR);
+    assert_eq!(egg_time(100, 1), 24 * HOUR);
+    assert_eq!(egg_time(100, 2), 21 * HOUR);
+    assert_eq!(egg_time(100, 3), 18 * HOUR);
+    assert_eq!(egg_time(100, 5), 12 * HOUR);
+    assert_eq!(egg_time(100, 9), 12 * HOUR);
+    // the count still has to get there: 6 warmings are 36h whoever warmed
+    assert_eq!(egg_time(6, 5), 36 * HOUR);
 }
 
 #[test]

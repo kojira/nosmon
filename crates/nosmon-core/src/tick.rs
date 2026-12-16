@@ -9,7 +9,12 @@ use crate::runaway;
 use crate::stats::StatKind;
 
 pub const EGG_TIME: u64 = 48 * HOUR;
+/// Shortest incubation when one person warms the egg.
 pub const EGG_MIN_TIME: u64 = 24 * HOUR;
+/// Each more person who warms lowers that floor by this much...
+pub const WARMER_LOWERS_MIN: u64 = 3 * HOUR;
+/// ...down to this.
+pub const EGG_FLOOR: u64 = 12 * HOUR;
 /// Each warming shortens incubation by this much (down to the minimum).
 pub const WARM_SHORTENS: u64 = 2 * HOUR;
 pub const LARVA_TIME: u64 = 5 * DAY;
@@ -60,16 +65,21 @@ pub struct TickContext<'a> {
     pub lab_room: &'a str,
 }
 
-/// Required incubation for the current warm count.
-pub fn egg_time(warm_count: u32) -> u64 {
+/// Required incubation for the warm count and the number of different people
+/// who warmed: the more people, the earlier the egg can hatch.
+pub fn egg_time(warm_count: u32, warmers: usize) -> u64 {
+    let more = warmers.saturating_sub(1) as u64;
+    let min = EGG_MIN_TIME
+        .saturating_sub(WARMER_LOWERS_MIN * more)
+        .max(EGG_FLOOR);
     EGG_TIME
         .saturating_sub(WARM_SHORTENS * warm_count as u64)
-        .max(EGG_MIN_TIME)
+        .max(min)
 }
 
 fn stage_length(m: &Monster) -> Option<u64> {
     match m.stage {
-        Stage::Egg => Some(egg_time(m.warm_count)),
+        Stage::Egg => Some(egg_time(m.warm_count, m.stage_log.warmers.len())),
         Stage::Larva => Some(LARVA_TIME),
         Stage::Adult => Some(ADULT_TIME),
         Stage::Elder if !m.venerable => Some(ELDER_TIME),
