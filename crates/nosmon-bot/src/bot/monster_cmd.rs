@@ -88,7 +88,16 @@ impl Bot {
         };
         let o = match result {
             Ok(o) => o,
-            Err(r) => return self.reply(&keys, room, event, &refusal_text(Lang::Ja, &m.name, &r)),
+            Err(r) => {
+                let roll =
+                    u64::from_be_bytes(event.id.to_bytes()[..8].try_into().expect("8 bytes"));
+                let text = format!(
+                    "{}\n{}",
+                    voice::rest_line(&m, roll),
+                    refusal_text(Lang::Ja, &m.name, &r)
+                );
+                return self.reply(&keys, room, event, &text);
+            }
         };
         let v = |s: nosmon_core::stats::StatusView| {
             [s.hunger, s.mood, s.clean, s.toilet, s.bond, s.warmth]

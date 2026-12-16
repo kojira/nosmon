@@ -105,4 +105,5 @@ fn nosmon_words_are_quoted_and_eggs_say_nothing() {
     let fire = care_line(&m, CareKind::Feed, 0).unwrap();
     assert!(fire.contains("ぜ"), "{fire}");
     assert!(chatter_line(&m, 5).starts_with('「'));
+    assert!(nosmon_core::voice::rest_line(&m, 0).contains("ぜ"));
 }

@@ -13,6 +13,8 @@ struct Voice {
     play: &'static [&'static str],
     bath: &'static [&'static str],
     toilet: &'static [&'static str],
+    /// when care cannot happen yet (resting, too soon, wrong time)
+    rest: &'static [&'static str],
     chatter: &'static [&'static str],
 }
 
@@ -27,6 +29,12 @@ const NORMAL: Voice = Voice {
     play: &["たのしいにゃ！", "もういっかいにゃ！", "あそぶの大好きにゃ"],
     bath: &["ぬれるのいやにゃ…", "さっぱりしたにゃ", "ぶるぶるっ…にゃ"],
     toilet: &["すっきりにゃ", "ふう、まにあったにゃ"],
+    rest: &[
+        "ちょっと休憩にゃ",
+        "あとでにゃ〜",
+        "いまはごろごろしたいにゃ",
+        "ふぁ〜あ…にゃ",
+    ],
     chatter: &[
         "きょうはなにしてたにゃ？",
         "みんなの声がきこえるとうれしいにゃ",
@@ -53,6 +61,11 @@ const FIRE: Voice = Voice {
         "まあ、さっぱりはしたぜ",
     ],
     toilet: &["すっきりだぜ！", "身も心も軽くなったぜ"],
+    rest: &[
+        "いまは充電中だぜ",
+        "ちょっと休ませてくれよな",
+        "あとで燃えるぜ",
+    ],
     chatter: &[
         "きょうもあつく行こうぜ！",
         "おまえら元気か？",
@@ -70,6 +83,7 @@ const WATER: Voice = Voice {
         "ぷかぷか…ぷく",
     ],
     toilet: &["すっきりぷく", "ながれていったぷく"],
+    rest: &["いまはぷかぷか休憩ぷく", "あとでね、ぷく", "ひと休みぷく〜"],
     chatter: &[
         "みんな、のどかわいてないぷく？",
         "きょうはしっとりした日ぷく",
@@ -83,6 +97,11 @@ const GRASS: Voice = Voice {
     play: &["ひなたであそぶの好きもさ", "のびのびしたもさ！"],
     bath: &["水やりみたいで気持ちいいもさ", "しゃきっとしたもさ"],
     toilet: &["土にかえったもさ…", "すっきりもさ"],
+    rest: &[
+        "いまは光合成中もさ",
+        "ちょっと待ってほしいもさ",
+        "うとうと…もさ",
+    ],
     chatter: &[
         "お日さまあったかいもさ",
         "ゆっくりでいいもさ",
@@ -100,6 +119,7 @@ const THUNDER: Voice = Voice {
     play: &["はやくはやくビリ！", "しびれるほど楽しいビリ！"],
     bath: &["水はあぶないビリ！", "ショートしそうビリ…"],
     toilet: &["放電完了ビリ", "すっきりビリ"],
+    rest: &["いま充電中ビリ", "ちょっと待つビリ！", "電池切れビリ…"],
     chatter: &[
         "なんかそわそわするビリ",
         "きょうは調子いいビリ！",
@@ -113,6 +133,7 @@ const WIND: Voice = Voice {
     play: &["風になったみたいひゅう！", "くるくるまわるひゅう！"],
     bath: &["かわかすのは得意ひゅう", "さっぱりひゅう"],
     toilet: &["すっきり吹きとんだひゅう"],
+    rest: &["いまは風まかせひゅう", "あとでひゅう〜", "ひと休みひゅう"],
     chatter: &[
         "どこか遠くに行きたいひゅう",
         "いい風がふいてるひゅう",
@@ -126,6 +147,7 @@ const EARTH: Voice = Voice {
     play: &["どっしりあそんだどす", "力がわいてきたどす"],
     bath: &["泥がおちたどす", "まあ、たまにはいいどす"],
     toilet: &["すっきりどす"],
+    rest: &["いまは休むどす", "あとでどす", "どっこいしょ、休憩どす"],
     chatter: &[
         "あわてなくていいどす",
         "地面はあったかいどす",
@@ -139,6 +161,7 @@ const FLYING: Voice = Voice {
     play: &["空までとびそうぴよ！", "ぱたぱた楽しいぴよ！"],
     bath: &["羽がぬれたぴよ…", "ばしゃばしゃ水浴びぴよ"],
     toilet: &["すっきりぴよ"],
+    rest: &["いまは羽休めぴよ", "あとでぴよ", "ちょっとひと休みぴよ"],
     chatter: &[
         "高いところに行きたいぴよ",
         "きょうは空がきれいぴよ",
@@ -156,6 +179,11 @@ const ROBO: Voice = Voice {
     play: &["タノシイ…コレガ タノシイ デスカ", "遊戯モード 継続希望デス"],
     bath: &["防水機能ヲ 確認中デス…", "サビナイカ シンパイデス"],
     toilet: &["排出完了デス"],
+    rest: &[
+        "現在 休止モード デス",
+        "シバラク オマチクダサイ",
+        "クールダウン中デス",
+    ],
     chatter: &[
         "本日ノ 気分ハ 良好デス",
         "ミナサンノ 会話ヲ 学習中デス",
@@ -169,6 +197,11 @@ const ICE: Voice = Voice {
     play: &["すべって楽しいひや！", "きらきらあそんだひや"],
     bath: &["お湯はとけちゃうひや…", "ぬるめでお願いしたいひや"],
     toilet: &["すっきりひや"],
+    rest: &[
+        "いまはひんやり休憩ひや",
+        "あとでひや",
+        "ちょっと固まってるひや",
+    ],
     chatter: &[
         "ちょっと寒いくらいがいいひや",
         "雪ふらないかなひや",
@@ -182,6 +215,11 @@ const LIGHT: Voice = Voice {
     play: &["まぶしいくらい楽しいきら！", "もっと照らしてあそぶきら"],
     bath: &["ぴかぴかになったきら！", "つやつやきら"],
     toilet: &["すっきりきら"],
+    rest: &[
+        "いまはちょっと休憩きら",
+        "あとでまたかがやくきら",
+        "まぶしすぎて休憩きら",
+    ],
     chatter: &[
         "きょうもいい日になるきら",
         "みんなの顔が明るいきら",
@@ -199,6 +237,11 @@ const DARK: Voice = Voice {
     play: &["…たまにはつきあってやる", "…べつに楽しくなんかない、ふふ"],
     bath: &["…光るほどきれいにするな", "…しずかな水はきらいじゃない"],
     toilet: &["…なにも見るな"],
+    rest: &[
+        "…いまは放っておけ",
+        "…あとにしろ",
+        "…ふふ、休んでいるだけだ",
+    ],
     chatter: &[
         "…夜はまだか",
         "…おまえたちの声、きらいじゃない",
@@ -259,4 +302,13 @@ pub fn care_line(m: &Monster, kind: CareKind, roll: u64) -> Option<String> {
 /// A line an adult says on its own, already in 「」.
 pub fn chatter_line(m: &Monster, roll: u64) -> String {
     format!("「{}」", pick(voice(m).chatter, roll))
+}
+
+/// A line when care cannot happen yet, already in 「」. An egg is silent.
+pub fn rest_line(m: &Monster, roll: u64) -> String {
+    let line = match m.stage {
+        Stage::Egg => pick(EGG, roll),
+        _ => pick(voice(m).rest, roll),
+    };
+    format!("「{line}」")
 }
