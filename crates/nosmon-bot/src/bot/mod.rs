@@ -144,6 +144,12 @@ impl Bot {
         monster_keys(&self.secrets.master_seed, id)
     }
 
+    /// Who posts about the monster in rooms: the monster itself, from egg on.
+    /// Its own words are in 「」 at the top; the rest is narration.
+    pub fn voice_keys(&self, id: &str) -> Keys {
+        self.monster_keys(id)
+    }
+
     fn register_monster(&mut self, id: &str) {
         let pk = self.monster_keys(id).public_key();
         self.monster_by_pk.insert(pk, id.to_owned());

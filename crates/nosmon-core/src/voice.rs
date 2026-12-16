@@ -227,12 +227,15 @@ fn pick(lines: &[&'static str], roll: u64) -> &'static str {
     lines[(roll % lines.len() as u64) as usize]
 }
 
-/// The monster's own words after a care, already in 「」, or `None` for an egg.
-/// Larvae only make a sound; adults and elders talk.
+/// What an egg "says".
+const EGG: &[&str] = &["………。", "……。", "…………！", "（ころん）", "（ことっ）"];
+
+/// The monster's own words after a care, already in 「」. An egg is silent,
+/// larvae only make a sound; adults and elders talk.
 pub fn care_line(m: &Monster, kind: CareKind, roll: u64) -> Option<String> {
     let v = voice(m);
     let line = match m.stage {
-        Stage::Egg => return None,
+        Stage::Egg => pick(EGG, roll).to_owned(),
         Stage::Larva => {
             let n = 2 + (roll % 2) as usize;
             let cry = std::iter::repeat_n(v.cry, n).collect::<Vec<_>>().join("、");

@@ -76,14 +76,12 @@ async fn seed_name_draw_hatch_care_status() {
     assert!(state.tags.event_ids().any(|e| e.to_hex() == room));
     assert!(h.blossom.lock().unwrap().uploaders.contains(&mpk.to_hex()));
 
-    // Egg: feeding is refused, warming works once the room is lively.
-    // An egg cannot talk: the doctor answers for it.
+    // Egg: feeding is refused, warming works. The egg posts itself.
     let ask = tell(c, &alice, &room, &mpk, "ごはん").await;
-    let r = h.reply_to(&h.doctor, &ask).await;
+    let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("たまご"), "{}", r.content);
-    h.liven(&room, &alice, &bob).await;
     let ask = tell(c, &alice, &room, &mpk, "あたためる").await;
-    let r = h.reply_to(&h.doctor, &ask).await;
+    let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("あたためた"), "{}", r.content);
 
     // Hatch.
@@ -100,14 +98,14 @@ async fn seed_name_draw_hatch_care_status() {
 
     // Care accepted (even in a quiet room), then refused by the room cooldown.
     let ask = tell(c, &carol, &room, &mpk, "ごはん さかな").await;
-    let r = h.reply_to(&h.doctor, &ask).await;
+    let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("ごはんを食べた"), "{}", r.content);
     let ask = tell(c, &bob, &room, &mpk, "あそぶ").await;
-    let r = h.reply_to(&h.doctor, &ask).await;
+    let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("ひと休み"), "{}", r.content);
 
     let ask = tell(c, &bob, &room, &mpk, "ステータス").await;
-    let r = h.reply_to(&h.doctor, &ask).await;
+    let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("おなか"), "{}", r.content);
     h.stop();
 }

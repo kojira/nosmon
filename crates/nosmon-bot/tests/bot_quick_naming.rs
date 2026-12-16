@@ -86,10 +86,10 @@ fn bare_care_words_reach_the_room_monster() {
     }
     let before = k.posts().len();
     k.say(&a, &room, "あたためる");
-    let warmed = k.posts()[before..]
-        .iter()
-        .any(|e| e.pubkey == k.bot.doctor.public_key() && e.content.contains("あたためた"));
-    // An egg cannot talk: the doctor answers for it.
+    let warmed = k.posts()[before..].iter().any(|e| {
+        e.pubkey == mpk && e.content.starts_with("「…") && e.content.contains("あたためた")
+    });
+    // The egg posts itself: silent words first, then narration.
     assert!(warmed, "bare word warms the egg");
     // Said to the doctor: also goes to the room's nosmon.
     let doctor = k.bot.doctor.public_key();

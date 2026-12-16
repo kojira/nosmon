@@ -43,7 +43,7 @@ async fn neglect_runaway_and_pickup() {
     }
     let home_post = h
         .wait_for("runaway", |e| {
-            e.pubkey == h.doctor && e.content.contains("家出してしまった")
+            e.pubkey == mpk && e.content.contains("家出してしまった")
         })
         .await;
     assert!(home_post.content.contains("nostr:nevent1"));
@@ -68,18 +68,18 @@ async fn neglect_runaway_and_pickup() {
 
     // Care in the home room is refused: it is not there.
     let ask = tell(c, &alice, &room, &mpk, "ごはん").await;
-    let r = h.reply_to(&h.doctor, &ask).await;
+    let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("いない"), "{}", r.content);
 
     // Three home speakers say おむかえ at the lab.
     for who in [&alice, &bob] {
         let ask = tell(c, who, &h.lab, &mpk, "おむかえ").await;
-        let r = h.reply_to(&h.doctor, &ask).await;
+        let r = h.reply_to(&mpk, &ask).await;
         assert!(r.content.contains("おむかえ"), "{}", r.content);
     }
     tell(c, &carol, &h.lab, &mpk, "おむかえ").await;
     h.wait_for("returned", |e| {
-        e.pubkey == h.doctor && e.content.contains("おうちに帰ってきた")
+        e.pubkey == mpk && e.content.contains("おうちに帰ってきた")
     })
     .await;
     let m = h.bot.lock().unwrap().world.monsters[&id].monster.clone();

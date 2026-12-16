@@ -3,7 +3,7 @@
 
 use anyhow::Result;
 use nosmon_core::clock::DAY;
-use nosmon_core::monster::Monster;
+use nosmon_core::monster::{CareKind, Monster};
 use nosmon_core::runaway::{choose_destination, run_away, Destination};
 use nosmon_core::text::{species_key, Lang};
 use nosmon_core::text_events::{event_text, runaway_text, side_by_side_text};
@@ -98,9 +98,15 @@ impl Bot {
                 }
                 continue;
             }
-            let Some(text) = event_text(Lang::Ja, &m.name, ev) else {
+            let Some(mut text) = event_text(Lang::Ja, &m.name, ev) else {
                 continue;
             };
+            if matches!(ev, TickEvent::Hatched { .. }) {
+                // its first cry
+                if let Some(cry) = nosmon_core::voice::care_line(&m, CareKind::Feed, now) {
+                    text = format!("{cry}\n{text}");
+                }
+            }
             let mut rooms = vec![m.current_room().to_owned()];
             if matches!(ev, TickEvent::ReturnedHome { .. } | TickEvent::TakenToLab) {
                 rooms.push(old.current_room().to_owned());
@@ -124,8 +130,7 @@ impl Bot {
                 }
             }
         }
-        // the doctor tells the room what the monster did
-        let keys = self.doctor.clone();
+        let keys = self.voice_keys(id);
         for (room, text) in posts {
             if !self.room_blocked(&room) {
                 self.post(&keys, &room, &text)?;

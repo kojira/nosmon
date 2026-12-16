@@ -22,8 +22,7 @@ impl Bot {
             return Ok(());
         };
         let m = entry.monster.clone();
-        // the doctor tells the room what the monster did
-        let keys = self.doctor.clone();
+        let keys = self.voice_keys(id);
         let author = event.pubkey.to_hex();
         let cmd = parse_monster(&event.content);
         if matches!(m.location, Location::Lab { .. }) && cmd == MonsterCommand::Pickup {
@@ -74,8 +73,7 @@ impl Bot {
         let author = event.pubkey.to_hex();
         let sent_at = self.clock.game_time_of(event.created_at.as_secs()).min(now);
         let core_room = self.core_room(room, now);
-        // the doctor tells the room what the monster did
-        let keys = self.doctor.clone();
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let req = CareRequest {
             pubkey: &author,
@@ -105,24 +103,23 @@ impl Bot {
             after: v(o.after),
         })?;
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
-        self.reply(&keys, room, event, &care_text(Lang::Ja, &m.name, &o, now))?;
-        // the monster's own words, in 「」, come from the monster itself
+        // the monster's own words in 「」 first, then narration, in one post
         let roll = u64::from_be_bytes(event.id.to_bytes()[..8].try_into().expect("8 bytes"));
-        let own = self.monster_keys(id);
-        if let Some(line) = voice::care_line(&m, kind, roll) {
-            self.post(&own, room, &line)?;
-        }
+        let mut text = care_text(Lang::Ja, &m.name, &o, now);
         if adult_chatter(&m, roll) {
-            self.post(&own, room, &voice::chatter_line(&m, roll / 7))?;
+            text = format!("{}\n{text}", voice::chatter_line(&m, roll / 7));
         }
+        if let Some(line) = voice::care_line(&m, kind, roll) {
+            text = format!("{line}\n{text}");
+        }
+        self.reply(&keys, room, event, &text)?;
         self.save_and_publish(id, "care")
     }
 
     fn pickup(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
         let now = self.now();
         let author = event.pubkey.to_hex();
-        // the doctor tells the room what the monster did
-        let keys = self.doctor.clone();
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let home_speaker = self.spoke_recently(&m.home, &author, now, event);
         if !home_speaker {
@@ -147,8 +144,7 @@ impl Bot {
     fn send_home(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
         let now = self.now();
         let author = event.pubkey.to_hex();
-        // the doctor tells the room what the monster did
-        let keys = self.doctor.clone();
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let resident = self.spoke_recently(room, &author, now, event);
         if !resident || !matches!(m.location, Location::Visiting { .. }) {

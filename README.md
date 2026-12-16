@@ -108,11 +108,11 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   person speaks in that window, they can regenerate their message (new id)
   until the draw picks the name they want. Room posts stay plain (no hashes
   or ids); H, R and the window ids are kept in the bot log for checking.
-- Room voice: the doctor narrates every result (care, hatching, growing up,
-  colour changes, runaways) in plain text, with the new picture when the look
-  changes. The nosmon itself only speaks in 「」, posted from its own key; a
-  larva only cries, adults talk, and the way it talks follows its main type.
-  The profile (kind 0) describes the current stage and type.
+- Room voice: the nosmon posts about itself from its own key, from the egg on.
+  Its own words come first in 「」 (an egg only 「………。」, a larva only cries,
+  adults talk in a way that follows their main type), then plain narration of
+  what happened. The new picture comes with hatching, growing up and colour
+  changes. The profile (kind 0) describes the current stage and type.
 - Care words work without a mention: a message that is only 「あたためる」,
   「ごはん りんご」 and so on goes to the room's nosmon (also when said to the
   doctor). Everyone who chats counts toward liveliness, new speakers too.

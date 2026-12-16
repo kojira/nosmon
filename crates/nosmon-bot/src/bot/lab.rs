@@ -15,8 +15,7 @@ impl Bot {
     pub(crate) fn lab_pickup(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
         let now = self.now();
         let author = event.pubkey.to_hex();
-        // the doctor tells the room what the monster did
-        let keys = self.doctor.clone();
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         if room == self.config.lab_room {
             return self.reply(&keys, room, event, &texts::lab_pickup_from_room());

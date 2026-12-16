@@ -94,7 +94,7 @@ fn nosmon_words_are_quoted_and_eggs_say_nothing() {
     use nosmon_core::voice::{care_line, chatter_line};
     let clock = FakeClock::new(T0);
     let mut m = egg(&clock);
-    assert_eq!(care_line(&m, CareKind::Warm, 3), None);
+    assert!(care_line(&m, CareKind::Warm, 0).unwrap().starts_with("「…"));
     m.stage = Stage::Larva;
     let cry = care_line(&m, CareKind::Feed, 1).unwrap();
     assert!(cry.starts_with('「') && cry.ends_with('」'), "{cry}");
