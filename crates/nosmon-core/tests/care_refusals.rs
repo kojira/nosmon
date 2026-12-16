@@ -68,14 +68,11 @@ fn snack_limit_per_day() {
 }
 
 #[test]
-fn not_lively_and_caller_filter() {
+fn caring_alone_in_a_quiet_room() {
     let mut clock = FakeClock::new(T0);
     let m = larva(&mut clock);
     let now = clock.now;
-    let mut room = Room::new(HOME);
-    for _ in 0..5 {
-        room.record("solo", now - 60);
-    }
+    let room = Room::new(HOME);
     let req = CareRequest {
         pubkey: "solo",
         kind: CareKind::Feed,
@@ -83,28 +80,7 @@ fn not_lively_and_caller_filter() {
         sent_at: now,
         now,
     };
-    let r = care(&mut m.clone(), &room, &req, &everyone).unwrap_err();
-    assert_eq!(
-        r,
-        Refusal::NotLively {
-            speakers: 1,
-            messages: 5
-        }
-    );
-    assert!(refusal_text(Lang::Ja, "ぽち", &r).contains("いま1人で"));
-    room.record("newbie", now - 30);
-    let r = care(&mut m.clone(), &room, &req, &|p: &str| p != "newbie").unwrap_err();
-    assert!(matches!(r, Refusal::NotLively { speakers: 1, .. }));
     assert!(care(&mut m.clone(), &room, &req, &everyone).is_ok());
-    let stale = CareRequest {
-        now: now + 31 * MINUTE,
-        sent_at: now + 31 * MINUTE,
-        ..req
-    };
-    assert!(matches!(
-        care(&mut m.clone(), &room, &stale, &everyone),
-        Err(Refusal::NotLively { .. })
-    ));
 }
 
 #[test]

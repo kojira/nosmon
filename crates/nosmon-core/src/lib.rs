@@ -18,3 +18,4 @@ pub mod text_events;
 pub mod tick;
 pub mod topic;
 pub mod types;
+pub mod voice;

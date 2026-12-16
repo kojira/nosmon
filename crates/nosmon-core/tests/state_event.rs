@@ -84,5 +84,25 @@ fn help_and_chatter() {
     let m = egg(&clock);
     assert!(help_text(Lang::Ja, Some(&m)).contains("あたためる"));
     assert!(help_text(Lang::En, None).contains("seed"));
-    assert_eq!(adult_chatter(Lang::Ja, &m, 0), None);
+    assert!(!adult_chatter(&m, 0));
+}
+
+#[test]
+fn nosmon_words_are_quoted_and_eggs_say_nothing() {
+    use nosmon_art::{Element, Stage};
+    use nosmon_core::monster::CareKind;
+    use nosmon_core::voice::{care_line, chatter_line};
+    let clock = FakeClock::new(T0);
+    let mut m = egg(&clock);
+    assert_eq!(care_line(&m, CareKind::Warm, 3), None);
+    m.stage = Stage::Larva;
+    let cry = care_line(&m, CareKind::Feed, 1).unwrap();
+    assert!(cry.starts_with('「') && cry.ends_with('」'), "{cry}");
+    m.stage = Stage::Adult;
+    let plain = care_line(&m, CareKind::Feed, 0).unwrap();
+    assert!(plain.contains("にゃ"), "{plain}");
+    m.types.primary = Some(Element::Fire);
+    let fire = care_line(&m, CareKind::Feed, 0).unwrap();
+    assert!(fire.contains("ぜ"), "{fire}");
+    assert!(chatter_line(&m, 5).starts_with('「'));
 }

@@ -116,11 +116,6 @@ pub fn refusal_text(lang: Lang, name: &str, r: &Refusal) -> String {
             "おやつは1日3回までだよ".to_owned(),
             "Snacks are limited to 3 per day.".to_owned(),
         ),
-        Refusal::NotLively { speakers, messages } => t(
-            lang,
-            format!("もう少しみんなでおしゃべりしてからにしてね（いま{speakers}人で{messages}回。2人以上で4回くらい話すとお世話できるよ）"),
-            format!("Chat a bit more together (now {speakers}/2 people, {messages}/4 messages)."),
-        ),
         Refusal::TooLate => t(
             lang,
             "ごめんね、その声は届くのがおそかったみたい。もう一度言ってね".to_owned(),
@@ -163,7 +158,7 @@ pub fn care_text(lang: Lang, name: &str, o: &CareOutcome, now: u64) -> String {
     let unknown = if o.unknown_food {
         t(
             lang,
-            "（それは知らないなあ）".into(),
+            "（知らない食べ物だったみたい）".into(),
             " (Never heard of that food.)".into(),
         )
     } else {

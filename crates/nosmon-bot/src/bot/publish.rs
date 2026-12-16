@@ -16,7 +16,6 @@ use crate::clock::wall_now;
 use crate::config::STATE_KIND;
 use crate::entry::Entry;
 use crate::relay_hint::public_relay_hint;
-use crate::texts;
 
 /// Hourly state refresh (game time).
 pub const STATE_REFRESH: u64 = nosmon_core::clock::HOUR;
@@ -28,7 +27,9 @@ fn sign(builder: EventBuilder, keys: &Keys) -> Result<Event> {
 }
 
 fn sign_at(builder: EventBuilder, keys: &Keys, at: u64) -> Result<Event> {
-    Ok(builder.custom_created_at(Timestamp::from_secs(at)).finalize(keys)?)
+    Ok(builder
+        .custom_created_at(Timestamp::from_secs(at))
+        .finalize(keys)?)
 }
 
 /// A reply is signed at least one second after the message it answers, so
@@ -159,10 +160,12 @@ impl Bot {
             return Ok(());
         };
         let name = entry.monster.name.clone();
+        let about =
+            nosmon_core::text_events::profile_about(&entry.monster, &self.config.doctor_name);
         let content = json!({
             "name": name,
             "picture": picture,
-            "about": texts::about(&name, &self.config.doctor_name),
+            "about": about,
             "bot": true,
         });
         let keys = self.monster_keys(id);

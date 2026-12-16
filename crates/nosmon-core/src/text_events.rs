@@ -91,6 +91,38 @@ pub fn event_text(lang: Lang, name: &str, ev: &TickEvent) -> Option<String> {
     Some(s)
 }
 
+/// Profile text (kind 0 `about`) for the monster as it is now.
+pub fn profile_about(m: &Monster, doctor: &str) -> String {
+    let name = &m.name;
+    let look = match m.stage {
+        Stage::Egg => "まだたまごの".to_owned(),
+        Stage::Larva => {
+            let branch = match m.branch {
+                Some(Branch::Lively) => "にぎやか系の",
+                Some(Branch::Mellow) => "まったり系の",
+                None => "",
+            };
+            format!("{branch}こども（幼体）の")
+        }
+        Stage::Adult if m.lineage == Lineage::Ostrich => {
+            "首の長いダチョウみたいなおとなの".to_owned()
+        }
+        Stage::Adult => match m.build {
+            Some(b) => format!("{}なおとなの", build_ja(b)),
+            None => "おとなの".to_owned(),
+        },
+        Stage::Elder if m.venerable => "部屋の長老の".to_owned(),
+        Stage::Elder => "落ちついた".to_owned(),
+    };
+    let kind = match m.types.primary {
+        Some(e) if m.stage != Stage::Egg => {
+            format!("（{}タイプ）", element_name(Lang::Ja, e))
+        }
+        _ => String::new(),
+    };
+    format!("{doctor}の研究所から来た、{look}のすもん「{name}」{kind}。チャットの部屋でみんなに育てられているよ")
+}
+
 fn build_ja(b: nosmon_art::Build) -> &'static str {
     match b {
         nosmon_art::Build::Sturdy => "がっしり",
@@ -159,10 +191,19 @@ pub fn status_text(lang: Lang, m: &Monster) -> String {
     let s = m.status.rounded();
     let stage = crate::text::stage_key(m);
     if m.stage == Stage::Egg {
+        let need = crate::tick::egg_time(m.warm_count, m.stage_log.warmers.len());
+        let left = need.saturating_sub(m.times.stage_elapsed);
+        let (h, min) = (left / 3600, left % 3600 / 60);
         return t(
             lang,
-            format!("{}（{stage}）\nぬくもり {}", m.name, s.warmth),
-            format!("{} ({stage})\nwarmth {}", m.name, s.warmth),
+            format!(
+                "{}（{stage}）\nぬくもり {}\nかえるまで あと{h}時間{min}分くらい（あたためる回数と、あたためた人数で早まるよ）",
+                m.name, s.warmth
+            ),
+            format!(
+                "{} ({stage})\nwarmth {}\nhatches in about {h}h {min}m",
+                m.name, s.warmth
+            ),
         );
     }
     t(
@@ -178,32 +219,11 @@ pub fn status_text(lang: Lang, m: &Monster) -> String {
     )
 }
 
-const CHATTER_JA: &[&str] = &[
-    "ねえねえ、きょうはなにしてたの？",
-    "おなかいっぱい…しあわせ",
-    "みんなの声がきこえるとうれしいな",
-    "ちょっとねむくなってきた",
-    "あしたもあそぼうね",
-];
-const CHATTER_EN: &[&str] = &[
-    "Hey, what did you do today?",
-    "So full... so happy.",
-    "I love hearing everyone talk.",
-    "Getting a little sleepy.",
-    "Let's play tomorrow too!",
-];
-/// Percent chance that an adult talks after a care.
+/// Percent chance that an adult says something more after a care.
 pub const CHATTER_PERCENT: u64 = 20;
 
-/// Adult chatter after a care. `roll` is any random u64 from the caller;
-/// returns `None` 80% of the time or when not an adult.
-pub fn adult_chatter(lang: Lang, m: &Monster, roll: u64) -> Option<&'static str> {
-    if m.stage != Stage::Adult || roll % 100 >= CHATTER_PERCENT {
-        return None;
-    }
-    let lines = match lang {
-        Lang::Ja => CHATTER_JA,
-        Lang::En => CHATTER_EN,
-    };
-    Some(lines[(roll / 100) as usize % lines.len()])
+/// Whether an adult chats after a care. `roll` is any random u64 from the
+/// caller; true 20% of the time, never before adulthood.
+pub fn adult_chatter(m: &Monster, roll: u64) -> bool {
+    m.stage == Stage::Adult && roll % 100 < CHATTER_PERCENT
 }

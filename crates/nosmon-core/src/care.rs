@@ -30,10 +30,6 @@ pub enum Refusal {
         remaining: u64,
     },
     SnackLimit,
-    NotLively {
-        speakers: usize,
-        messages: usize,
-    },
     TooLate,
 }
 
@@ -98,15 +94,9 @@ pub fn check(
     {
         return Err(Refusal::SnackLimit);
     }
-    let live = room.liveliness(now, counts);
-    // Warming an egg only waits for time, so someone alone can still raise one.
-    if !live.ok() && req.kind != CareKind::Warm {
-        return Err(Refusal::NotLively {
-            speakers: live.speakers,
-            messages: live.messages,
-        });
-    }
-    Ok(live)
+    // Care only waits for time: someone alone can raise a nosmon. How lively
+    // the room is still shapes growth (see `apply`).
+    Ok(room.liveliness(now, counts))
 }
 
 /// Checks and, when allowed, applies a care.

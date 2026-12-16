@@ -167,10 +167,6 @@ pub fn send_home_refused() -> String {
     "おかえりを言えるのは、この部屋でさいきん話した人だけだよ".into()
 }
 
-pub fn about(name: &str, doctor: &str) -> String {
-    format!("{doctor}の研究所から来たのすもん「{name}」。チャットの部屋でみんなに育てられているよ")
-}
-
 pub fn doctor_about() -> String {
     "のすもんの研究をしておる博士じゃ。部屋で「@博士 たねまき」と声をかければ、のすもんのたまごを届けに行くぞい。くわしくは「@博士 ヘルプ」じゃ。".into()
 }

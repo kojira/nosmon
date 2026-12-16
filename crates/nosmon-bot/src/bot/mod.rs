@@ -144,15 +144,6 @@ impl Bot {
         monster_keys(&self.secrets.master_seed, id)
     }
 
-    /// Who speaks for the monster in rooms: an egg cannot talk yet, so the
-    /// doctor speaks for it until it hatches.
-    pub fn voice_keys(&self, id: &str) -> Keys {
-        match self.world.monsters.get(id) {
-            Some(e) if e.monster.stage == nosmon_art::Stage::Egg => self.doctor.clone(),
-            _ => self.monster_keys(id),
-        }
-    }
-
     fn register_monster(&mut self, id: &str) {
         let pk = self.monster_keys(id).public_key();
         self.monster_by_pk.insert(pk, id.to_owned());

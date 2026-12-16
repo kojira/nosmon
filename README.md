@@ -108,14 +108,19 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   person speaks in that window, they can regenerate their message (new id)
   until the draw picks the name they want. Room posts stay plain (no hashes
   or ids); H, R and the window ids are kept in the bot log for checking.
+- Room voice: the doctor narrates every result (care, hatching, growing up,
+  colour changes, runaways) in plain text, with the new picture when the look
+  changes. The nosmon itself only speaks in 「」, posted from its own key; a
+  larva only cries, adults talk, and the way it talks follows its main type.
+  The profile (kind 0) describes the current stage and type.
 - Care words work without a mention: a message that is only 「あたためる」,
   「ごはん りんご」 and so on goes to the room's nosmon (also when said to the
   doctor). Everyone who chats counts toward liveliness, new speakers too.
 - An egg hatches after 48h; each warming takes 2h off, down to 24h. That
   time is divided by the number of people who warmed (up to 10): five people
   hatch it five times sooner.
-- Warming an egg needs no lively room, only the waiting times, so someone
-  alone can raise a nosmon. Replies are signed at least one second after the
+- Care needs no lively room, only the waiting times, so someone alone can
+  raise a nosmon (how lively the room is still shapes growth). Replies are signed at least one second after the
   message they answer, so clients that sort by `created_at` show them below it.
 
 ### Tests

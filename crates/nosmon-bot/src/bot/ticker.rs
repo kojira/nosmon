@@ -107,7 +107,21 @@ impl Bot {
             posts.extend(rooms.into_iter().map(|r| (r, text.clone())));
         }
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
-        let keys = self.voice_keys(id);
+        // a new look (hatching, growing up, colour) is shown with its picture
+        if look_key(&m) != old_look {
+            let picture = self.ensure_picture(id)?;
+            if !picture.is_empty() {
+                // once per room, on the first line posted there
+                let mut shown = std::collections::BTreeSet::new();
+                for p in posts.iter_mut() {
+                    if shown.insert(p.0.clone()) {
+                        p.1 = format!("{}\n{picture}", p.1);
+                    }
+                }
+            }
+        }
+        // the doctor tells the room what the monster did
+        let keys = self.doctor.clone();
         for (room, text) in posts {
             if !self.room_blocked(&room) {
                 self.post(&keys, &room, &text)?;
