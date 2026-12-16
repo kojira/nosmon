@@ -85,7 +85,7 @@ async fn rate_limit_late_stop_and_replay() {
     .finalize(&namer)
     .unwrap();
     let late = publish(c, late).await;
-    let r = h.reply_to(&mpk, &late).await;
+    let r = h.reply_to(&h.doctor, &late).await;
     assert!(r.content.contains("おそかった"), "{}", r.content);
 
     // The log alone rebuilds the same world.

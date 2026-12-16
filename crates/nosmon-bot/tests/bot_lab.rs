@@ -48,10 +48,12 @@ fn lab_pickup_from_the_old_home_by_one_speaker() {
     k.say(&bob, &home, "かえってきて");
     k.tell(&bob, &home, &mpk, "おむかえ");
     assert_eq!(location(&k, &id), (home.clone(), Location::Home));
-    assert!(k
-        .posts()
-        .iter()
-        .any(|e| e.pubkey == mpk && e.content.contains("おうちに帰ってきた")));
+    assert!(
+        k.posts()
+            .iter()
+            .any(|e| e.pubkey == k.bot.doctor.public_key()
+                && e.content.contains("おうちに帰ってきた"))
+    );
 }
 
 #[test]
@@ -88,7 +90,7 @@ fn lab_pickup_never_puts_two_monsters_in_a_room() {
     assert!(k
         .posts()
         .iter()
-        .any(|e| e.pubkey == mpk && e.content.contains("新しいおうち")));
+        .any(|e| e.pubkey == k.bot.doctor.public_key() && e.content.contains("新しいおうち")));
     // The adopting room is now taken too: a later lab monster cannot come.
     for room in [&home, &new_home] {
         assert_eq!(k.bot.world.in_room(room).len(), 1, "{room}");

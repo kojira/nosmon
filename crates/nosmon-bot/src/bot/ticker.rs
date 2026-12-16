@@ -80,7 +80,6 @@ impl Bot {
         let old = self.world.monsters[id].monster.clone();
         let old_look = look_key(&old);
         let now = self.now();
-        let keys = self.monster_keys(id);
         let mut posts: Vec<(String, String)> = Vec::new();
         for ev in events {
             if *ev == TickEvent::RunawayDue {
@@ -108,6 +107,7 @@ impl Bot {
             posts.extend(rooms.into_iter().map(|r| (r, text.clone())));
         }
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
+        let keys = self.voice_keys(id);
         for (room, text) in posts {
             if !self.room_blocked(&room) {
                 self.post(&keys, &room, &text)?;

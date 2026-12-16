@@ -88,7 +88,8 @@ fn bare_care_words_reach_the_room_monster() {
     k.say(&a, &room, "あたためる");
     let warmed = k.posts()[before..]
         .iter()
-        .any(|e| e.pubkey == mpk && e.content.contains("あたためた"));
+        .any(|e| e.pubkey == k.bot.doctor.public_key() && e.content.contains("あたためた"));
+    // An egg cannot talk: the doctor answers for it.
     assert!(warmed, "bare word warms the egg");
     // Said to the doctor: also goes to the room's nosmon.
     let doctor = k.bot.doctor.public_key();
@@ -101,5 +102,7 @@ fn bare_care_words_reach_the_room_monster() {
     // Ordinary chat containing the word is not a command.
     let before = k.posts().len();
     k.say(&a, &room, "あたためるのって楽しいね");
-    assert!(k.posts()[before..].iter().all(|e| e.pubkey != mpk));
+    assert!(k.posts()[before..]
+        .iter()
+        .all(|e| e.pubkey != mpk && !e.content.contains("あたため")));
 }

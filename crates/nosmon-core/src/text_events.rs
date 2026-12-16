@@ -157,15 +157,23 @@ pub fn help_text(lang: Lang, m: Option<&Monster>) -> String {
 
 pub fn status_text(lang: Lang, m: &Monster) -> String {
     let s = m.status.rounded();
+    let stage = crate::text::stage_key(m);
+    if m.stage == Stage::Egg {
+        return t(
+            lang,
+            format!("{}（{stage}）\nぬくもり {}", m.name, s.warmth),
+            format!("{} ({stage})\nwarmth {}", m.name, s.warmth),
+        );
+    }
     t(
         lang,
         format!(
-            "{}（{}）おなか{} きげん{} せいけつ{} トイレ{} なつき{} ぬくもり{}｜たいりょく{} かしこさ{} すばやさ{}",
-            m.name, crate::text::stage_key(m), s.hunger, s.mood, s.clean, s.toilet, s.bond, s.warmth, m.stats.hp, m.stats.int, m.stats.spd
+            "{}（{stage}）\nおなか {}\nきげん {}\nせいけつ {}\nトイレ {}\nなつき {}\n\nたいりょく {}\nかしこさ {}\nすばやさ {}",
+            m.name, s.hunger, s.mood, s.clean, s.toilet, s.bond, m.stats.hp, m.stats.int, m.stats.spd
         ),
         format!(
-            "{} ({}) hunger {} mood {} clean {} toilet {} bond {} warmth {} | hp {} int {} spd {}",
-            m.name, crate::text::stage_key(m), s.hunger, s.mood, s.clean, s.toilet, s.bond, s.warmth, m.stats.hp, m.stats.int, m.stats.spd
+            "{} ({stage})\nhunger {}\nmood {}\nclean {}\ntoilet {}\nbond {}\n\nhp {}\nint {}\nspd {}",
+            m.name, s.hunger, s.mood, s.clean, s.toilet, s.bond, m.stats.hp, m.stats.int, m.stats.spd
         ),
     )
 }

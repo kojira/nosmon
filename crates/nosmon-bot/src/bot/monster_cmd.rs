@@ -21,7 +21,7 @@ impl Bot {
             return Ok(());
         };
         let m = entry.monster.clone();
-        let keys = self.monster_keys(id);
+        let keys = self.voice_keys(id);
         let author = event.pubkey.to_hex();
         let cmd = parse_monster(&event.content);
         if matches!(m.location, Location::Lab { .. }) && cmd == MonsterCommand::Pickup {
@@ -72,7 +72,7 @@ impl Bot {
         let author = event.pubkey.to_hex();
         let sent_at = self.clock.game_time_of(event.created_at.as_secs()).min(now);
         let core_room = self.core_room(room, now);
-        let keys = self.monster_keys(id);
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let req = CareRequest {
             pubkey: &author,
@@ -113,7 +113,7 @@ impl Bot {
     fn pickup(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
         let now = self.now();
         let author = event.pubkey.to_hex();
-        let keys = self.monster_keys(id);
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let home_speaker = self.spoke_recently(&m.home, &author, now, event);
         if !home_speaker {
@@ -138,7 +138,7 @@ impl Bot {
     fn send_home(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
         let now = self.now();
         let author = event.pubkey.to_hex();
-        let keys = self.monster_keys(id);
+        let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
         let resident = self.spoke_recently(room, &author, now, event);
         if !resident || !matches!(m.location, Location::Visiting { .. }) {
