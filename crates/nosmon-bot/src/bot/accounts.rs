@@ -36,12 +36,10 @@ impl Bot {
         r
     }
 
-    /// Who counts toward liveliness: people who spoke in the room
-    /// before the current 30-minute window.
-    pub(crate) fn counts_fn(&self, room: &str, now: Timestamp) -> impl Fn(&str) -> bool + '_ {
-        let room = room.to_owned();
-        let before = now.saturating_sub(LIVELY_WINDOW);
-        move |pk: &str| self.db.speech_between(&room, pk, 0, before).unwrap_or(0) > 0
+    /// Who counts toward liveliness: everyone who chats in the room, so a
+    /// newly born egg can be cared for by the people who just named it.
+    pub(crate) fn counts_fn(&self, _room: &str, _now: Timestamp) -> impl Fn(&str) -> bool + '_ {
+        |_: &str| true
     }
 
     /// `pk` spoke in `room` in the last 7 days before `command`. The

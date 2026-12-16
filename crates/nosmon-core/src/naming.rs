@@ -6,7 +6,7 @@ use crate::clock::{Timestamp, MINUTE};
 use crate::normalize::{fold, nfkc};
 
 /// Naming window length from the first "なづけ"; extended once when empty.
-pub const NAMING_WINDOW: u64 = 30 * MINUTE;
+pub const NAMING_WINDOW: u64 = 10 * MINUTE;
 pub const NAME_MAX_CHARS: usize = 12;
 
 const BANNED: &[&str] = &["しね", "ころす", "fuck", "shit", "ちんこ", "まんこ"];

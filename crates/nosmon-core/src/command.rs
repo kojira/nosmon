@@ -13,6 +13,8 @@ pub enum DoctorCommand {
     Help,
     Dex,
     Stop,
+    /// Close naming now instead of waiting for the deadline.
+    Close,
     Unknown(String),
 }
 
@@ -37,6 +39,7 @@ const NAME: &[&str] = &["なづけ", "なまえ", "name"];
 const HELP: &[&str] = &["へるぷ", "help", "?"];
 const DEX: &[&str] = &["ずかん", "dex"];
 const STOP: &[&str] = &["とめて", "stop"];
+const CLOSE: &[&str] = &["しめきり", "きめて", "close"];
 
 const WARM: &[&str] = &["あたためる", "あっためる", "warm"];
 const FEED: &[&str] = &["ごはん", "えさ", "feed", "food"];
@@ -75,6 +78,8 @@ pub fn parse_doctor(text: &str) -> DoctorCommand {
         DoctorCommand::Dex
     } else if STOP.contains(&w) {
         DoctorCommand::Stop
+    } else if CLOSE.contains(&w) {
+        DoctorCommand::Close
     } else {
         DoctorCommand::Unknown(word)
     }
@@ -103,4 +108,22 @@ pub fn parse_monster(text: &str) -> MonsterCommand {
         .find(|(aliases, _)| aliases.contains(&w))
         .map(|(_, c)| c.clone())
         .unwrap_or(MonsterCommand::Unknown(word))
+}
+
+/// A message that is nothing but a care word ("あたためる", "ごはん りんご"),
+/// for rooms where people talk without mentioning the nosmon.
+/// Only feed takes one extra word; anything longer is ordinary chat.
+pub fn bare_monster(text: &str) -> Option<MonsterCommand> {
+    // Care words are short; skip normalising long chat.
+    if text.len() > 200 {
+        return None;
+    }
+    let (_, args) = split(text)?;
+    let cmd = parse_monster(text);
+    let ok = match cmd {
+        MonsterCommand::Unknown(_) => false,
+        MonsterCommand::Feed(_) => args.len() <= 1,
+        _ => args.is_empty(),
+    };
+    ok.then_some(cmd)
 }

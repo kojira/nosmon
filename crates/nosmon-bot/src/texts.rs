@@ -14,7 +14,7 @@ fn hours_minutes(secs: u64) -> String {
 
 pub fn seeded(doctor: &str) -> String {
     format!(
-        "ふぉっふぉっ、この部屋にのすもんのたねをまいたぞい。{doctor}からのお願いじゃ。どんな名前がよいか「なづけ <名前>」で教えておくれ。受付は30分じゃよ"
+        "ふぉっふぉっ、この部屋にのすもんのたねをまいたぞい。{doctor}からのお願いじゃ。どんな名前がよいか「なづけ <名前>」で教えておくれ。受付は10分、出そろったら「しめきり」と言ってくれればすぐ決めるぞい"
     )
 }
 
@@ -57,7 +57,7 @@ pub fn candidates(list: &[&Candidate], remaining: u64) -> String {
         .map(|(i, c)| format!("{}. {}", i + 1, c.name))
         .collect();
     format!(
-        "うむ、受け取ったぞい。いま出ている名前（{}こ）：{}。しめきりまであと {} じゃ",
+        "うむ、受け取ったぞい。いま出ている名前（{}こ）：{}。しめきりまであと {} じゃ。出そろったら「しめきり」と言っておくれ",
         list.len(),
         names.join(" / "),
         hours_minutes(remaining)
@@ -82,12 +82,12 @@ fn readable_list(list: &str) -> String {
 pub fn draw_published(list: &str) -> String {
     let list = readable_list(list);
     format!(
-        "名前の受付はここまでじゃ。集まった名前はこれじゃ：\n{list}\nこれから3分のあいだ、みなでおしゃべりしておくれ。その話し声で、どの名前になるかが決まるぞい"
+        "名前の受付はここまでじゃ。集まった名前はこれじゃ：\n{list}\nさあ、だれかひとこと話しておくれ。その声で、どの名前になるかが決まるぞい"
     )
 }
 
 pub fn naming_extended() -> String {
-    "ふむ、まだ名前がひとつも来ておらんのう。あと30分待つとしよう。「なづけ <名前>」で教えておくれ"
+    "ふむ、まだ名前がひとつも来ておらんのう。あと10分待つとしよう。「なづけ <名前>」で教えておくれ"
         .into()
 }
 
@@ -95,8 +95,21 @@ pub fn naming_cancelled() -> String {
     "名前が集まらなんだか……。残念じゃが、このたねまきはなかったことにするぞい".into()
 }
 
-pub fn born(name: &str) -> String {
-    format!("決まったぞい！ 名前は「{name}」じゃ！ ほれ、たまごが生まれた。みなで「あたためる」してやっておくれ")
+pub fn close_without_names() -> String {
+    "まだ名前がひとつも来ておらんぞい。まず「なづけ <名前>」で教えておくれ".into()
+}
+
+/// Birth announcement: mentions the new nosmon so people can talk to it,
+/// with its picture on its own line (clients show it inline).
+pub fn born(name: &str, npub: &str, picture: &str) -> String {
+    let picture = if picture.is_empty() {
+        String::new()
+    } else {
+        format!("\n{picture}")
+    };
+    format!(
+        "決まったぞい！ 名前は「{name}」じゃ！ ほれ、たまごが生まれた。nostr:{npub} に「あたためる」と言ってやっておくれ（ただ「あたためる」と言うだけでもよいぞ）{picture}"
+    )
 }
 
 pub fn stopped() -> String {

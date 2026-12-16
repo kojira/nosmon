@@ -60,6 +60,24 @@ impl Bot {
                     self.doctor_reply(room, event, &texts::stop_refused())
                 }
             }
+            DoctorCommand::Close => {
+                let open = self
+                    .world
+                    .seedings
+                    .get(room)
+                    .is_some_and(|s| s.draw.is_none() && s.book.is_open(now));
+                if !open {
+                    return self.doctor_reply(room, event, &texts::not_seeding());
+                }
+                if self.world.seedings[room].book.candidates.is_empty() {
+                    return self.doctor_reply(room, event, &texts::close_without_names());
+                }
+                self.record(Entry::NamingClosed {
+                    room: room.to_owned(),
+                    at: now,
+                })?;
+                self.close_naming(room)
+            }
             DoctorCommand::Unknown(_) => {
                 if !self.help_once.allow(&author, wall_now()) {
                     return Ok(());

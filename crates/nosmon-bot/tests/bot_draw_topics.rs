@@ -1,4 +1,4 @@
-//! R from the messages of the 10 minutes after the deadline; large bodies,
+//! R from the messages of the minute after the deadline; large bodies,
 //! a slow embedder and a failing Blossom do not stall the game loop.
 
 mod common;
@@ -37,6 +37,10 @@ fn open_naming(k: &mut Kit) -> (String, Keys) {
     let doctor = k.bot.doctor.public_key();
     k.tell(&owner, &room, &doctor, "たねまき");
     k.tell(&owner, &room, &doctor, "なづけ ミケ");
+    // Two names, so there is a draw.
+    let other = k.old_user();
+    k.say(&other, &room, "こんにちは");
+    k.tell(&other, &room, &doctor, "なづけ タマ");
     (room, owner)
 }
 
@@ -44,15 +48,15 @@ fn open_naming(k: &mut Kit) -> (String, Keys) {
 fn r_hashes_sorted_ids_of_the_window() {
     let mut k = Kit::new();
     let (room, owner) = open_naming(&mut k);
-    k.advance(31 * MINUTE);
+    k.advance(11 * MINUTE);
     let fresh = Keys::generate();
     let ids: Vec<String> = [&owner, &owner, &fresh]
         .iter()
         .map(|w| k.say(w, &room, "どうなる").id.to_hex())
         .collect();
-    k.advance(MINUTE);
+    k.advance(30);
     assert!(born_r(&k, &room).is_none(), "window still open");
-    k.advance(2 * MINUTE);
+    k.advance(MINUTE);
     // Every message in the window is part of R.
     let raw: Vec<[u8; 32]> = ids.iter().map(|i| parse_event_id(i).unwrap()).collect();
     assert_eq!(born_r(&k, &room).unwrap(), hex::encode(combine_r(&raw)));
@@ -69,13 +73,13 @@ fn r_hashes_sorted_ids_of_the_window() {
 fn r_window_moves_to_the_first_later_message() {
     let mut k = Kit::new();
     let (room, owner) = open_naming(&mut k);
-    k.advance(31 * MINUTE);
+    k.advance(11 * MINUTE);
     k.advance(30 * MINUTE);
     assert!(born_r(&k, &room).is_none(), "nothing said yet");
     let first = k.say(&owner, &room, "おそくなった").id.to_hex();
-    k.advance(2 * MINUTE);
+    k.advance(30);
     let second = k.say(&owner, &room, "まだかな").id.to_hex();
-    k.advance(2 * MINUTE);
+    k.advance(MINUTE);
     let raw: Vec<[u8; 32]> = [first, second]
         .iter()
         .map(|i| parse_event_id(i).unwrap())

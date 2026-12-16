@@ -70,10 +70,7 @@ async fn rate_limit_late_stop_and_replay() {
     let namer = h.old_user();
     let ask = tell(c, &namer, &room2, &h.doctor, "なづけ おそ").await;
     h.reply_to(&h.doctor, &ask).await;
-    h.advance(31 * MINUTE).await;
-    h.wait_for("draw", |e| e.content.contains("集まった名前"))
-        .await;
-    say(c, &owner, &room2, "R になる発言").await;
+    h.advance(11 * MINUTE).await;
     h.wait_for("born", |e| e.content.contains("たまごが生まれた"))
         .await;
     let id = h.monster_id();

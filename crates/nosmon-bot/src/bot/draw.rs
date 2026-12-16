@@ -1,11 +1,11 @@
 //! The name draw: deadline → list and H, then R from the messages of the
-//! 10 minutes after the deadline, then the egg.
+//! minute after the deadline, then the egg. One name hatches at once.
 
 use anyhow::Result;
 use nosmon_art::Genome;
 use nosmon_core::monster::Monster;
 use nosmon_core::naming::{combine_r, draw_index, parse_event_id, DeadlineOutcome};
-use nostr_sdk::prelude::Event;
+use nostr_sdk::prelude::{Event, ToBech32};
 use sha2::{Digest, Sha256};
 
 use super::Bot;
@@ -28,6 +28,10 @@ impl Bot {
                     list: list.clone(),
                     hash: hash.clone(),
                 })?;
+                // A single name needs no draw: hatch right away.
+                if list.lines().count() == 1 {
+                    return self.finish_draw(room);
+                }
                 self.doctor_post(room, &texts::draw_published(&list))
             }
             DeadlineOutcome::Extended { deadline } => {
@@ -89,7 +93,7 @@ impl Bot {
         let ordered = seeding.book.ordered();
         let ids = seeding.draw_ids();
         let raw: Vec<[u8; 32]> = ids.iter().filter_map(|i| parse_event_id(i)).collect();
-        if ordered.is_empty() || raw.is_empty() {
+        if ordered.is_empty() || (raw.is_empty() && ordered.len() > 1) {
             return Ok(());
         }
         let r = combine_r(&raw);
@@ -99,6 +103,7 @@ impl Bot {
 
         let digest = Sha256::new()
             .chain_update(room.as_bytes())
+            .chain_update(hash)
             .chain_update(r)
             .finalize();
         let id = hex::encode(&digest[..8]);
@@ -119,7 +124,9 @@ impl Bot {
             snap: MonsterSnap::from_monster(&monster),
         })?;
         self.register_monster(&id);
-        self.doctor_post(room, &texts::born(&name))?;
+        let picture = self.ensure_picture(&id)?;
+        let npub = self.monster_keys(&id).public_key().to_bech32()?;
+        self.doctor_post(room, &texts::born(&name, &npub, &picture))?;
         self.publish_profile(&id)?;
         self.publish_state(&id)
     }

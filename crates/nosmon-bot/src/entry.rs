@@ -41,6 +41,11 @@ pub enum Entry {
     NamingCancelled {
         room: String,
     },
+    /// "しめきり": naming closed early at `at` (the deadline moves there).
+    NamingClosed {
+        room: String,
+        at: u64,
+    },
     /// Candidate list and its hash H were published; waiting for R.
     DrawPublished {
         room: String,

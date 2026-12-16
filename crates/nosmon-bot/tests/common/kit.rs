@@ -219,7 +219,7 @@ impl Kit {
         let doctor = self.bot.doctor.public_key();
         self.tell(&owner, room, &doctor, "たねまき");
         self.tell(&owner, room, &doctor, &format!("なづけ {name}"));
-        self.advance(31 * MINUTE);
+        self.advance(11 * MINUTE);
         self.say(&owner, room, "きまるかな");
         self.advance(4 * MINUTE);
         self.bot

@@ -102,11 +102,15 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - No account-age rule: new accounts can name and vote. Several throwaway
   accounts that chat in a room can help vote, and can add name candidates
   (one each); the draw still picks among all of them.
-- Naming is open for 30 minutes. The draw then uses R, the hash of the ids
-  of the messages received in the 3 minutes after the deadline. If only one
+- Naming is open for 10 minutes; anyone can say 「しめきり」 to close it
+  early. A single name hatches at once. Otherwise the draw uses R, the hash
+  of the ids of the messages received in the minute after the deadline. If only one
   person speaks in that window, they can regenerate their message (new id)
   until the draw picks the name they want. Room posts stay plain (no hashes
   or ids); H, R and the window ids are kept in the bot log for checking.
+- Care words work without a mention: a message that is only 「あたためる」,
+  「ごはん りんご」 and so on goes to the room's nosmon (also when said to the
+  doctor). Everyone who chats counts toward liveliness, new speakers too.
 
 ### Tests
 

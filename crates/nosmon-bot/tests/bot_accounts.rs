@@ -35,7 +35,7 @@ fn backdated_messages_from_many_accounts_do_not_count() {
     }
     // They cannot warm the egg: the room is not lively for them.
     let r = k.tell(&fakes[0], &room, &mpk, "あたためる");
-    assert!(r[0].contains("いま0人で"), "{r:?}");
+    assert!(r[0].contains("いま1人で1回"), "{r:?}");
 
     // New accounts that talk on time can seed (no account-age rule).
     let doctor = k.bot.doctor.public_key();
@@ -48,24 +48,17 @@ fn backdated_messages_from_many_accounts_do_not_count() {
 }
 
 #[test]
-fn speakers_count_only_if_they_spoke_before_the_window() {
+fn new_speakers_count_right_away() {
     let mut k = Kit::new();
     let owner = k.old_user();
     let room = k.room(&owner);
     let id = k.hatch(&room, "ミケ");
     let mpk = k.monster_pk(&id);
     k.advance(HOUR);
-    // Old accounts that never spoke here before: their chat now is not
-    // enough, since "spoke before" means before the 30-minute window.
+    // People who never spoke here before can liven the room at once.
     let (a, b) = (k.old_user(), k.old_user());
     for (i, who) in [&a, &b, &a, &b].into_iter().enumerate() {
         k.say(who, &room, &format!("はじめて {i}"));
-    }
-    let r = k.tell(&a, &room, &mpk, "あたためる");
-    assert!(r[0].contains("いま0人で"), "{r:?}");
-    k.advance(40 * MINUTE);
-    for (i, who) in [&a, &b, &a, &b].into_iter().enumerate() {
-        k.say(who, &room, &format!("また {i}"));
     }
     let r = k.tell(&a, &room, &mpk, "あたためる");
     assert!(r[0].contains("たまごをあたためた"), "{r:?}");

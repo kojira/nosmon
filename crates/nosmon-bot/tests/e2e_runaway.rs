@@ -23,12 +23,10 @@ async fn neglect_runaway_and_pickup() {
     h.reply_to(&h.doctor, &ask).await;
     let ask = tell(c, &bob, &room, &h.doctor, "なづけ ミケ").await;
     h.reply_to(&h.doctor, &ask).await;
-    h.advance(31 * MINUTE).await;
-    h.wait_for("draw", |e| e.content.contains("集まった名前"))
-        .await;
-    say(c, &carol, &room, "きまるかな").await;
+    h.advance(11 * MINUTE).await;
     h.wait_for("born", |e| e.content.contains("たまごが生まれた"))
         .await;
+    say(c, &carol, &room, "うまれた").await;
     let id = h.monster_id();
     let mpk = h.monster_pk(&id);
 

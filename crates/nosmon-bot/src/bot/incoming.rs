@@ -1,6 +1,7 @@
 //! Routing of incoming kind 40/41/42 events.
 
 use anyhow::Result;
+use nosmon_core::command::{bare_monster, parse_doctor, DoctorCommand};
 use nostr_sdk::prelude::{Event, Kind, PublicKey, ToBech32};
 
 use super::Bot;
@@ -94,13 +95,20 @@ impl Bot {
         }
 
         let doctor = self.doctor.public_key();
-        let target = if mentions(event, &doctor) {
+        let mentioned = self
+            .monster_by_pk
+            .iter()
+            .find(|(pk, _)| mentions(event, pk))
+            .map(|(_, id)| Some(id.clone()));
+        let target = if mentioned.is_some() {
+            mentioned
+        } else if let Some(id) = self.care_word_target(&room, event) {
+            // A care word, bare or said to the doctor, goes to the room's nosmon.
+            Some(Some(id))
+        } else if mentions(event, &doctor) {
             Some(None)
         } else {
-            self.monster_by_pk
-                .iter()
-                .find(|(pk, _)| mentions(event, pk))
-                .map(|(_, id)| Some(id.clone()))
+            None
         };
         let Some(target) = target else {
             return Ok(());
@@ -114,9 +122,24 @@ impl Bot {
         }
     }
 
-    /// Mentions the doctor or a monster.
+    /// Mentions the doctor or a monster, or is a bare care word.
     pub(crate) fn is_command(&self, event: &Event) -> bool {
         mentions(event, &self.doctor.public_key())
             || self.monster_by_pk.keys().any(|pk| mentions(event, pk))
+            || bare_monster(&event.content).is_some()
+    }
+
+    /// The only nosmon in `room` when the message is just a care word
+    /// (said to nobody or to the doctor, whose own commands come first).
+    fn care_word_target(&self, room: &str, event: &Event) -> Option<String> {
+        bare_monster(&event.content)?;
+        let to_doctor = mentions(event, &self.doctor.public_key());
+        if to_doctor && !matches!(parse_doctor(&event.content), DoctorCommand::Unknown(_)) {
+            return None;
+        }
+        match self.world.in_room(room).as_slice() {
+            [only] => Some(only.monster.id.clone()),
+            _ => None,
+        }
     }
 }

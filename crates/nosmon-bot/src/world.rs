@@ -8,7 +8,7 @@ use nosmon_core::naming::NamingBook;
 use crate::entry::Entry;
 
 /// R is built from messages received in this window after the deadline.
-pub const DRAW_WINDOW: u64 = 3 * 60;
+pub const DRAW_WINDOW: u64 = 60;
 
 /// Seeding state of a room before the monster exists.
 #[derive(Debug, Clone)]
@@ -144,6 +144,11 @@ impl World {
                 if let Some(s) = self.seedings.get_mut(room) {
                     s.book.extended = true;
                     s.book.deadline = *deadline;
+                }
+            }
+            Entry::NamingClosed { room, at } => {
+                if let Some(s) = self.seedings.get_mut(room) {
+                    s.book.deadline = s.book.deadline.min(*at);
                 }
             }
             Entry::NamingCancelled { room } => {
