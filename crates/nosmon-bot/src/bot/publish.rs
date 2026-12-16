@@ -24,9 +24,17 @@ pub const STATE_REFRESH: u64 = nosmon_core::clock::HOUR;
 pub const UPLOAD_RETRY_AFTER: u64 = 30 * 60;
 
 fn sign(builder: EventBuilder, keys: &Keys) -> Result<Event> {
-    Ok(builder
-        .custom_created_at(Timestamp::from_secs(wall_now()))
-        .finalize(keys)?)
+    sign_at(builder, keys, wall_now())
+}
+
+fn sign_at(builder: EventBuilder, keys: &Keys, at: u64) -> Result<Event> {
+    Ok(builder.custom_created_at(Timestamp::from_secs(at)).finalize(keys)?)
+}
+
+/// A reply is signed at least one second after the message it answers, so
+/// clients that order by `created_at` always show it below that message.
+pub(crate) fn reply_time(to: u64, now: u64) -> u64 {
+    now.max(to + 1)
 }
 
 /// p tags for the `nostr:npub1…` mentions in `text` (NIP-27), except `skip`.
@@ -71,7 +79,7 @@ impl Bot {
             .tag(Tag::custom("e", [to.id.to_hex().as_str(), "", "reply"]))
             .tag(Tag::public_key(to.pubkey))
             .tags(mention_tags(text, Some(&to.pubkey)));
-        let e = sign(b, keys)?;
+        let e = sign_at(b, keys, reply_time(to.created_at.as_secs(), wall_now()))?;
         let id = e.id.to_hex();
         self.push(e);
         Ok(id)
@@ -227,5 +235,17 @@ impl Bot {
         self.last_state_at
             .get(id)
             .is_none_or(|&t| now >= t + STATE_REFRESH)
+    }
+}
+
+#[cfg(test)]
+mod reply_time_tests {
+    use super::reply_time;
+
+    #[test]
+    fn a_reply_is_never_at_or_before_the_message() {
+        assert_eq!(reply_time(100, 100), 101);
+        assert_eq!(reply_time(100, 90), 101);
+        assert_eq!(reply_time(100, 105), 105);
     }
 }

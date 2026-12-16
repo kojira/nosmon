@@ -99,7 +99,8 @@ pub fn check(
         return Err(Refusal::SnackLimit);
     }
     let live = room.liveliness(now, counts);
-    if !live.ok() {
+    // Warming an egg only waits for time, so someone alone can still raise one.
+    if !live.ok() && req.kind != CareKind::Warm {
         return Err(Refusal::NotLively {
             speakers: live.speakers,
             messages: live.messages,

@@ -124,3 +124,20 @@ fn late_delivery_is_refused() {
         Refusal::TooLate
     );
 }
+
+#[test]
+fn warming_alone_in_a_quiet_room() {
+    let clock = FakeClock::new(T0);
+    let m = egg(&clock);
+    let now = clock.now;
+    let room = Room::new("r");
+    let everyone = |_: &str| true;
+    let req = CareRequest {
+        pubkey: "solo",
+        kind: CareKind::Warm,
+        food: None,
+        sent_at: now,
+        now,
+    };
+    assert!(care(&mut m.clone(), &room, &req, &everyone).is_ok());
+}

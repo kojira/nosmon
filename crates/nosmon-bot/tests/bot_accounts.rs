@@ -33,9 +33,9 @@ fn backdated_messages_from_many_accounts_do_not_count() {
         assert!(first + MINUTE > k.now(), "first seen is receipt time");
         assert_eq!(k.bot.db.speech_count(&room, &pk, 0).unwrap(), 0, "skewed");
     }
-    // They cannot warm the egg: the room is not lively for them.
+    // Warming needs no lively room, so it works even for them.
     let r = k.tell(&fakes[0], &room, &mpk, "あたためる");
-    assert!(r[0].contains("いま1人で1回"), "{r:?}");
+    assert!(r[0].contains("あたためた"), "{r:?}");
 
     // New accounts that talk on time can seed (no account-age rule).
     let doctor = k.bot.doctor.public_key();
