@@ -62,6 +62,10 @@ impl Bot {
         if events.is_empty() {
             self.world.monsters.get_mut(id).expect("exists").monster = m;
             if self.state_is_stale(id, now) {
+                // hourly, and once after each start: the profile text may have changed
+                if !self.last_state_at.contains_key(id) {
+                    self.publish_profile(id)?;
+                }
                 self.save_and_publish(id, "hourly")?;
             }
             return Ok(());
