@@ -72,12 +72,12 @@ fn more_warmers_hatch_sooner() {
     assert_eq!(egg_time(0, 0), 48 * HOUR);
     assert_eq!(egg_time(6, 1), 36 * HOUR);
     assert_eq!(egg_time(100, 1), 24 * HOUR);
-    assert_eq!(egg_time(100, 2), 21 * HOUR);
-    assert_eq!(egg_time(100, 3), 18 * HOUR);
-    assert_eq!(egg_time(100, 5), 12 * HOUR);
-    assert_eq!(egg_time(100, 9), 12 * HOUR);
-    // the count still has to get there: 6 warmings are 36h whoever warmed
-    assert_eq!(egg_time(6, 5), 36 * HOUR);
+    assert_eq!(egg_time(100, 2), 12 * HOUR);
+    assert_eq!(egg_time(100, 3), 8 * HOUR);
+    assert_eq!(egg_time(6, 2), 18 * HOUR);
+    assert_eq!(egg_time(5, 5), 38 * HOUR / 5);
+    assert_eq!(egg_time(100, 10), 24 * HOUR / 10);
+    assert_eq!(egg_time(100, 50), 24 * HOUR / 10);
 }
 
 #[test]

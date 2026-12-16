@@ -11,10 +11,8 @@ use crate::stats::StatKind;
 pub const EGG_TIME: u64 = 48 * HOUR;
 /// Shortest incubation when one person warms the egg.
 pub const EGG_MIN_TIME: u64 = 24 * HOUR;
-/// Each more person who warms lowers that floor by this much...
-pub const WARMER_LOWERS_MIN: u64 = 3 * HOUR;
-/// ...down to this.
-pub const EGG_FLOOR: u64 = 12 * HOUR;
+/// Incubation is divided by the number of people who warmed, up to this many.
+pub const MAX_WARMERS: usize = 10;
 /// Each warming shortens incubation by this much (down to the minimum).
 pub const WARM_SHORTENS: u64 = 2 * HOUR;
 pub const LARVA_TIME: u64 = 5 * DAY;
@@ -66,15 +64,12 @@ pub struct TickContext<'a> {
 }
 
 /// Required incubation for the warm count and the number of different people
-/// who warmed: the more people, the earlier the egg can hatch.
+/// who warmed: n people hatch it n times sooner (up to `MAX_WARMERS`).
 pub fn egg_time(warm_count: u32, warmers: usize) -> u64 {
-    let more = warmers.saturating_sub(1) as u64;
-    let min = EGG_MIN_TIME
-        .saturating_sub(WARMER_LOWERS_MIN * more)
-        .max(EGG_FLOOR);
-    EGG_TIME
+    let one = EGG_TIME
         .saturating_sub(WARM_SHORTENS * warm_count as u64)
-        .max(min)
+        .max(EGG_MIN_TIME);
+    one / warmers.clamp(1, MAX_WARMERS) as u64
 }
 
 fn stage_length(m: &Monster) -> Option<u64> {
