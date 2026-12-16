@@ -102,11 +102,11 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - No account-age rule: new accounts can name and vote. Several throwaway
   accounts that chat in a room can help vote, and can add name candidates
   (one each); the draw still picks among all of them.
-- Name draw: R is the hash of the ids of the messages received in the 10
-  minutes after the deadline. If only one person speaks in that window, they
-  can regenerate their message (new id) until the draw picks the name they
-  want. Encourage the room to chat at the deadline; the debut message shows
-  R and the ids so anyone can check it.
+- Naming is open for 30 minutes. The draw then uses R, the hash of the ids
+  of the messages received in the 3 minutes after the deadline. If only one
+  person speaks in that window, they can regenerate their message (new id)
+  until the draw picks the name they want. Room posts stay plain (no hashes
+  or ids); H, R and the window ids are kept in the bot log for checking.
 
 ### Tests
 

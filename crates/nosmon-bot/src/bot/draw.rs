@@ -28,7 +28,7 @@ impl Bot {
                     list: list.clone(),
                     hash: hash.clone(),
                 })?;
-                self.doctor_post(room, &texts::draw_published(&list, &hash))
+                self.doctor_post(room, &texts::draw_published(&list))
             }
             DeadlineOutcome::Extended { deadline } => {
                 self.record(Entry::NamingExtended {
@@ -95,7 +95,6 @@ impl Bot {
         let r = combine_r(&raw);
         let index = draw_index(&hash, &r, ordered.len());
         let name = ordered[index].name.clone();
-        let count = ordered.len();
         let now = self.now();
 
         let digest = Sha256::new()
@@ -120,7 +119,7 @@ impl Bot {
             snap: MonsterSnap::from_monster(&monster),
         })?;
         self.register_monster(&id);
-        self.doctor_post(room, &texts::born(&name, &r_hex, &ids, index, count))?;
+        self.doctor_post(room, &texts::born(&name))?;
         self.publish_profile(&id)?;
         self.publish_state(&id)
     }

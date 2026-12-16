@@ -4,7 +4,9 @@
 use anyhow::Result;
 use nosmon_core::event::state_content;
 use nosmon_core::monster::Location;
-use nostr_sdk::prelude::{Event, EventBuilder, FinalizeEvent, Keys, Kind, Tag, Timestamp};
+use nostr_sdk::prelude::{
+    Event, EventBuilder, FinalizeEvent, FromBech32, Keys, Kind, PublicKey, Tag, Timestamp,
+};
 use serde_json::json;
 
 use super::{Bot, Output};
@@ -25,6 +27,25 @@ fn sign(builder: EventBuilder, keys: &Keys) -> Result<Event> {
     Ok(builder
         .custom_created_at(Timestamp::from_secs(wall_now()))
         .finalize(keys)?)
+}
+
+/// p tags for the `nostr:npub1…` mentions in `text` (NIP-27), except `skip`.
+pub(crate) fn mention_tags(text: &str, skip: Option<&PublicKey>) -> Vec<Tag> {
+    let mut seen: Vec<PublicKey> = skip.into_iter().copied().collect();
+    let mut tags = Vec::new();
+    for part in text.split("nostr:").skip(1) {
+        let bech: String = part
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric())
+            .collect();
+        if let Ok(pk) = PublicKey::from_bech32(&bech) {
+            if !seen.contains(&pk) {
+                seen.push(pk);
+                tags.push(Tag::public_key(pk));
+            }
+        }
+    }
+    tags
 }
 
 impl Bot {
@@ -48,7 +69,8 @@ impl Bot {
         let b = EventBuilder::new(Kind::ChannelMessage, text)
             .tag(Tag::custom("e", [room, "", "root"]))
             .tag(Tag::custom("e", [to.id.to_hex().as_str(), "", "reply"]))
-            .tag(Tag::public_key(to.pubkey));
+            .tag(Tag::public_key(to.pubkey))
+            .tags(mention_tags(text, Some(&to.pubkey)));
         let e = sign(b, keys)?;
         let id = e.id.to_hex();
         self.push(e);
@@ -62,8 +84,9 @@ impl Bot {
 
     /// kind 42 post in a room (announcements).
     pub(crate) fn post(&mut self, keys: &Keys, room: &str, text: &str) -> Result<()> {
-        let b =
-            EventBuilder::new(Kind::ChannelMessage, text).tag(Tag::custom("e", [room, "", "root"]));
+        let b = EventBuilder::new(Kind::ChannelMessage, text)
+            .tag(Tag::custom("e", [room, "", "root"]))
+            .tags(mention_tags(text, None));
         let e = sign(b, keys)?;
         self.push(e);
         Ok(())

@@ -1,6 +1,7 @@
 //! Bot-side texts that the core does not provide (seeding, naming, stop).
 
 use nosmon_core::naming::{Candidate, NameRejection};
+use nostr_sdk::prelude::{PublicKey, ToBech32};
 
 fn hours_minutes(secs: u64) -> String {
     let m = secs.div_ceil(60);
@@ -13,7 +14,7 @@ fn hours_minutes(secs: u64) -> String {
 
 pub fn seeded(doctor: &str) -> String {
     format!(
-        "ふぉっふぉっ、この部屋にのすもんのたねをまいたぞい。{doctor}からのお願いじゃ。どんな名前がよいか「なづけ <名前>」で教えておくれ。受付は最初の候補から6時間じゃよ"
+        "ふぉっふぉっ、この部屋にのすもんのたねをまいたぞい。{doctor}からのお願いじゃ。どんな名前がよいか「なづけ <名前>」で教えておくれ。受付は30分じゃよ"
     )
 }
 
@@ -30,7 +31,7 @@ pub fn seed_refused(r: &SeedRefusal) -> String {
         }
         SeedRefusal::AlreadySeeding => "あわてるでない、この部屋はもう名前の受付中じゃ".into(),
         SeedRefusal::NotEnoughSpeech { have } => {
-            format!("ふむ、この部屋で直近7日に3回は話してから、また声をかけておくれ（いまは{have}回じゃな）")
+            format!("ふむ、まずはこの部屋でもう少しおしゃべりしてから、また声をかけておくれ（この1週間で3回くらい。いまは{have}回じゃな）")
         }
     }
 }
@@ -56,42 +57,46 @@ pub fn candidates(list: &[&Candidate], remaining: u64) -> String {
         .map(|(i, c)| format!("{}. {}", i + 1, c.name))
         .collect();
     format!(
-        "うむ、受け取ったぞい。名前の候補（{}件）：{}。締め切りまであと {} じゃ",
+        "うむ、受け取ったぞい。いま出ている名前（{}こ）：{}。しめきりまであと {} じゃ",
         list.len(),
         names.join(" / "),
         hours_minutes(remaining)
     )
 }
 
-pub fn draw_published(list: &str, hash: &str) -> String {
+/// Who proposed what, as mentions (`nostr:npub… name`) so clients show names.
+fn readable_list(list: &str) -> String {
+    list.lines()
+        .map(|line| {
+            let (pk, name) = line.split_once('\t').unwrap_or((line, ""));
+            let who = PublicKey::from_hex(pk)
+                .ok()
+                .and_then(|k| k.to_bech32().ok())
+                .map_or_else(|| pk.to_owned(), |n| format!("nostr:{n}"));
+            format!("・{name}（{who}）")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub fn draw_published(list: &str) -> String {
+    let list = readable_list(list);
     format!(
-        "名前の受付はここまでじゃ。候補の一覧（作成順、pubkey<TAB>名前）：\n{list}\nH = {hash}\nこれから10分間にこの部屋で出た発言の event id を小さい順につなげて SHA256 したものを R とし、SHA256(H‖R) mod 件数 で決めるぞい。10分間に発言がなければ、次の発言から10分間を使う。さあ、みなで話しておくれ"
+        "名前の受付はここまでじゃ。集まった名前はこれじゃ：\n{list}\nこれから3分のあいだ、みなでおしゃべりしておくれ。その話し声で、どの名前になるかが決まるぞい"
     )
 }
 
 pub fn naming_extended() -> String {
-    "ふむ、まだ名前の候補がないのう。受付をあと6時間のばすとしよう".into()
+    "ふむ、まだ名前がひとつも来ておらんのう。あと30分待つとしよう。「なづけ <名前>」で教えておくれ"
+        .into()
 }
 
 pub fn naming_cancelled() -> String {
-    "名前の候補が集まらなんだか……。残念じゃが、このたねまきはなかったことにするぞい".into()
+    "名前が集まらなんだか……。残念じゃが、このたねまきはなかったことにするぞい".into()
 }
 
-/// Event ids used for R: all of them when few, else the first and last.
-fn r_ids(ids: &[String]) -> String {
-    match (ids.first(), ids.last()) {
-        (Some(first), Some(last)) if ids.len() > 5 => format!("{first} … {last}"),
-        _ => ids.join(", "),
-    }
-}
-
-pub fn born(name: &str, r: &str, ids: &[String], index: usize, count: usize) -> String {
-    format!(
-        "R = {r}（{}件の発言から：{}）、{count}件の候補から {} 番目が選ばれたぞい。名前は「{name}」じゃ！ ほれ、たまごが生まれた。みなで「あたためる」してやっておくれ",
-        ids.len(),
-        r_ids(ids),
-        index + 1
-    )
+pub fn born(name: &str) -> String {
+    format!("決まったぞい！ 名前は「{name}」じゃ！ ほれ、たまごが生まれた。みなで「あたためる」してやっておくれ")
 }
 
 pub fn stopped() -> String {
@@ -118,7 +123,7 @@ pub fn pickup_counted(name: &str, have: usize, need: usize) -> String {
 }
 
 pub fn pickup_refused() -> String {
-    "おむかえできるのは、元の部屋で直近7日に話した人だけだよ".into()
+    "おむかえできるのは、元のおうちの部屋でさいきん話した人だけだよ".into()
 }
 
 pub fn lab_pickup_from_room() -> String {
@@ -126,7 +131,7 @@ pub fn lab_pickup_from_room() -> String {
 }
 
 pub fn lab_pickup_refused() -> String {
-    "おむかえできるのは、この部屋で直近7日に話した人だけだよ".into()
+    "おむかえできるのは、この部屋でさいきん話した人だけだよ".into()
 }
 
 pub fn room_taken(name: &str) -> String {
@@ -146,7 +151,7 @@ pub fn send_home_counted(name: &str, have: usize, need: usize) -> String {
 }
 
 pub fn send_home_refused() -> String {
-    "おかえりを言えるのは、この部屋で直近7日に話した人だけだよ".into()
+    "おかえりを言えるのは、この部屋でさいきん話した人だけだよ".into()
 }
 
 pub fn about(name: &str, doctor: &str) -> String {
@@ -162,12 +167,11 @@ pub fn lab_about(doctor: &str) -> String {
 }
 
 pub fn seed_zap_ask(sats: u64) -> String {
-    format!("たねまきには研究費がちと要るのじゃ。この返事に {sats} sats を zap しておくれ。届いたら名前の受付を始めるぞい（24時間有効じゃ）")
+    format!("たねまきには研究費がちと要るのじゃ。この返事に {sats} sats を zap しておくれ。届いたら名前を集め始めるぞい（1日のあいだ待っておる）")
 }
 
 pub fn seed_zap_unavailable() -> String {
-    "いまは zap の確認ができんので、たねまきは受け付けていないのじゃ。少ししてから、また頼んでおくれ"
-        .into()
+    "すまんのう、いまはたねまきの準備ができておらんのじゃ。少ししてから、また頼んでおくれ".into()
 }
 
 pub fn seed_zap_thanks() -> String {

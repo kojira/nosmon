@@ -138,5 +138,5 @@ fn without_a_provider_seeding_is_refused() {
     let room = k.room(&owner);
     let doctor = k.bot.doctor.public_key();
     let r = k.tell(&owner, &room, &doctor, "たねまき");
-    assert!(r[0].contains("受け付けていない"), "{r:?}");
+    assert!(r[0].contains("準備ができておらん"), "{r:?}");
 }

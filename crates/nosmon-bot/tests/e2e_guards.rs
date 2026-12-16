@@ -8,7 +8,7 @@ use std::time::Duration;
 use nosmon_bot::clock::wall_now;
 use nosmon_bot::db::Db;
 use nosmon_bot::world::World;
-use nosmon_core::clock::{HOUR, MINUTE};
+use nosmon_core::clock::MINUTE;
 use nostr_sdk::prelude::*;
 
 use common::harness::{create_room, publish, say, tell, Harness};
@@ -70,8 +70,9 @@ async fn rate_limit_late_stop_and_replay() {
     let namer = h.old_user();
     let ask = tell(c, &namer, &room2, &h.doctor, "なづけ おそ").await;
     h.reply_to(&h.doctor, &ask).await;
-    h.advance(6 * HOUR + MINUTE).await;
-    h.wait_for("draw", |e| e.content.contains("H = ")).await;
+    h.advance(31 * MINUTE).await;
+    h.wait_for("draw", |e| e.content.contains("集まった名前"))
+        .await;
     say(c, &owner, &room2, "R になる発言").await;
     h.wait_for("born", |e| e.content.contains("たまごが生まれた"))
         .await;
@@ -88,7 +89,7 @@ async fn rate_limit_late_stop_and_replay() {
     .unwrap();
     let late = publish(c, late).await;
     let r = h.reply_to(&mpk, &late).await;
-    assert!(r.content.contains("遅すぎ"), "{}", r.content);
+    assert!(r.content.contains("おそかった"), "{}", r.content);
 
     // The log alone rebuilds the same world.
     let (path, live_ids, stopped) = {

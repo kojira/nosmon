@@ -24,7 +24,7 @@ async fn seed_name_draw_hatch_care_status() {
     let newbie = Keys::generate();
     let ask = tell(c, &newbie, &room, &h.doctor, "たねまき").await;
     let r = h.reply_to(&h.doctor, &ask).await;
-    assert!(r.content.contains("7日"), "{}", r.content);
+    assert!(r.content.contains("もう少しおしゃべり"), "{}", r.content);
 
     // Seeding and naming.
     let ask = tell(c, &alice, &room, &h.doctor, "たねまき").await;
@@ -38,19 +38,27 @@ async fn seed_name_draw_hatch_care_status() {
     assert!(r.content.contains("URL"), "{}", r.content);
     let ask = tell(c, &carol, &room, &h.doctor, "なづけ たま").await;
     let r = h.reply_to(&h.doctor, &ask).await;
-    assert!(r.content.contains("2件"), "{}", r.content);
+    assert!(r.content.contains("2こ"), "{}", r.content);
 
     // Deadline → list and H published; next message is R.
-    h.advance(6 * HOUR + MINUTE).await;
+    h.advance(31 * MINUTE).await;
     let draw = h
-        .wait_for("draw list", |e| e.content.contains("H = "))
+        .wait_for("draw list", |e| e.content.contains("集まった名前"))
         .await;
     assert!(draw.content.contains("ぽち") && draw.content.contains("たま"));
-    let r_event = say(c, &bob, &room, "どっちになるかな").await;
+    // Proposers are mentioned (nostr:npub + p tag), never shown as hex.
+    assert!(draw.content.contains("nostr:npub1"), "{}", draw.content);
+    let mentioned = draw
+        .tags
+        .iter()
+        .filter(|t| t.as_slice().first().map(String::as_str) == Some("p"))
+        .count();
+    assert!(mentioned >= 2, "{:?}", draw.tags);
+    say(c, &bob, &room, "どっちになるかな").await;
     let born = h
         .wait_for("born", |e| e.content.contains("たまごが生まれた"))
         .await;
-    assert!(born.content.contains(&r_event.id.to_hex()));
+    assert!(!born.content.contains("R = "), "{}", born.content);
     let id = h.monster_id();
     let mpk = h.monster_pk(&id);
     let profile = h
@@ -75,7 +83,7 @@ async fn seed_name_draw_hatch_care_status() {
     let ask = tell(c, &alice, &room, &mpk, "あたためる").await;
     let r = h.reply_to(&mpk, &ask).await;
     assert!(
-        r.content.contains("話してね"),
+        r.content.contains("おしゃべりしてから"),
         "not lively yet: {}",
         r.content
     );

@@ -28,7 +28,7 @@ fn a_command_alone_does_not_bring_a_lab_monster_home_or_count_for_adoption() {
     // An old account that never spoke in the old home.
     let silent = k.old_user();
     let r = k.tell(&silent, &home, &mpk, "おむかえ");
-    assert!(r[0].contains("直近7日に話した人"), "{r:?}");
+    assert!(r[0].contains("さいきん話した人"), "{r:?}");
     assert!(matches!(location(&k, &id), Location::Lab { .. }));
 
     // Old accounts that never spoke in another room: no adoption votes.
@@ -36,7 +36,7 @@ fn a_command_alone_does_not_bring_a_lab_monster_home_or_count_for_adoption() {
     for _ in 0..3 {
         let p = k.old_user();
         let r = k.tell(&p, &other, &mpk, "おむかえ");
-        assert!(r[0].contains("直近7日に話した人"), "{r:?}");
+        assert!(r[0].contains("さいきん話した人"), "{r:?}");
     }
     assert!(matches!(location(&k, &id), Location::Lab { .. }));
     assert!(k.bot.world.monsters[&id]
@@ -66,7 +66,7 @@ fn a_command_alone_does_not_count_for_pickup_or_sendhome() {
     // Two old accounts that never spoke in the old home or the visited room.
     let (a, silent) = (k.old_user(), k.old_user());
     let r = k.tell(&a, &visited, &mpk, "おむかえ");
-    assert!(r[0].contains("元の部屋で直近7日"), "{r:?}");
+    assert!(r[0].contains("元のおうちの部屋"), "{r:?}");
     let r = k.tell(&silent, &visited, &mpk, "おかえり");
     assert!(r[0].contains("おかえりを言えるのは"), "{r:?}");
     let m = &k.bot.world.monsters[&id].monster;

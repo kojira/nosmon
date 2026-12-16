@@ -13,7 +13,7 @@ use nosmon_bot::clock::{wall_now, ScaledClock};
 use nosmon_bot::config::Config;
 use nosmon_bot::db::Db;
 use nosmon_bot::secrets::Secrets;
-use nosmon_core::clock::{Clock, DAY, HOUR, MINUTE};
+use nosmon_core::clock::{Clock, DAY, MINUTE};
 use nosmon_core::topic::{KeywordScorer, TopicScorer};
 use nostr_sdk::prelude::*;
 
@@ -219,9 +219,9 @@ impl Kit {
         let doctor = self.bot.doctor.public_key();
         self.tell(&owner, room, &doctor, "たねまき");
         self.tell(&owner, room, &doctor, &format!("なづけ {name}"));
-        self.advance(6 * HOUR + MINUTE);
+        self.advance(31 * MINUTE);
         self.say(&owner, room, "きまるかな");
-        self.advance(11 * MINUTE);
+        self.advance(4 * MINUTE);
         self.bot
             .world
             .monsters

@@ -35,7 +35,7 @@ fn backdated_messages_from_many_accounts_do_not_count() {
     }
     // They cannot warm the egg: the room is not lively for them.
     let r = k.tell(&fakes[0], &room, &mpk, "あたためる");
-    assert!(r[0].contains("いま0人／2人"), "{r:?}");
+    assert!(r[0].contains("いま0人で"), "{r:?}");
 
     // New accounts that talk on time can seed (no account-age rule).
     let doctor = k.bot.doctor.public_key();
@@ -62,7 +62,7 @@ fn speakers_count_only_if_they_spoke_before_the_window() {
         k.say(who, &room, &format!("はじめて {i}"));
     }
     let r = k.tell(&a, &room, &mpk, "あたためる");
-    assert!(r[0].contains("いま0人／2人"), "{r:?}");
+    assert!(r[0].contains("いま0人で"), "{r:?}");
     k.advance(40 * MINUTE);
     for (i, who) in [&a, &b, &a, &b].into_iter().enumerate() {
         k.say(who, &room, &format!("また {i}"));

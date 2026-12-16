@@ -118,12 +118,12 @@ pub fn refusal_text(lang: Lang, name: &str, r: &Refusal) -> String {
         ),
         Refusal::NotLively { speakers, messages } => t(
             lang,
-            format!("もう少しみんなで話してね（いま{speakers}人／2人、{messages}件／4件）"),
+            format!("もう少しみんなでおしゃべりしてからにしてね（いま{speakers}人で{messages}回。2人以上で4回くらい話すとお世話できるよ）"),
             format!("Chat a bit more together (now {speakers}/2 people, {messages}/4 messages)."),
         ),
         Refusal::TooLate => t(
             lang,
-            "その発言は届くのが遅すぎたので、お世話にならなかったよ".to_owned(),
+            "ごめんね、その声は届くのがおそかったみたい。もう一度言ってね".to_owned(),
             "That message arrived too late to count as care.".to_owned(),
         ),
     }

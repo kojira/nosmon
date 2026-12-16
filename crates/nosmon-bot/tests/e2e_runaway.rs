@@ -23,8 +23,9 @@ async fn neglect_runaway_and_pickup() {
     h.reply_to(&h.doctor, &ask).await;
     let ask = tell(c, &bob, &room, &h.doctor, "なづけ ミケ").await;
     h.reply_to(&h.doctor, &ask).await;
-    h.advance(6 * HOUR + MINUTE).await;
-    h.wait_for("draw", |e| e.content.contains("H = ")).await;
+    h.advance(31 * MINUTE).await;
+    h.wait_for("draw", |e| e.content.contains("集まった名前"))
+        .await;
     say(c, &carol, &room, "きまるかな").await;
     h.wait_for("born", |e| e.content.contains("たまごが生まれた"))
         .await;

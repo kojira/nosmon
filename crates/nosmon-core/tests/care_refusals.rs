@@ -95,7 +95,7 @@ fn not_lively_and_caller_filter() {
             messages: 5
         }
     );
-    assert!(refusal_text(Lang::Ja, "ぽち", &r).contains("いま1人／2人"));
+    assert!(refusal_text(Lang::Ja, "ぽち", &r).contains("いま1人で"));
     room.record("newbie", now - 30);
     let r = care(&mut m.clone(), &room, &req, &|p: &str| p != "newbie").unwrap_err();
     assert!(matches!(r, Refusal::NotLively { speakers: 1, .. }));

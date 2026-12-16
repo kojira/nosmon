@@ -18,7 +18,7 @@ pub fn event_text(lang: Lang, name: &str, ev: &TickEvent) -> Option<String> {
             };
             t(
                 lang,
-                format!("たまごがかえった！ {name}は{ja}の幼生体になったよ"),
+                format!("たまごがかえった！ {name}が生まれたよ（{ja}）"),
                 format!("The egg hatched! {name} is a {en} larva."),
             )
         }
@@ -27,22 +27,25 @@ pub fn event_text(lang: Lang, name: &str, ev: &TickEvent) -> Option<String> {
             ..
         } => t(
             lang,
-            format!("{name}は首の長いダチョウ系の成体になった！"),
+            format!("{name}はおとなになった！ 首の長いダチョウみたいな姿だ！"),
             format!("{name} grew into a long-necked ostrich adult!"),
         ),
         TickEvent::BecameAdult { build, .. } => t(
             lang,
-            format!("{name}は成体になった！（{}）", build_ja(*build)),
+            format!("{name}はおとなになった！（{}）", build_ja(*build)),
             format!("{name} became an adult! ({})", build.name().to_lowercase()),
         ),
         TickEvent::BecameElder { title } => t(
             lang,
-            format!("{name}は老成した。称号は「{}」", title_ja(*title)),
+            format!(
+                "{name}はすっかり落ちついてきた。「{}」と呼ばれているよ",
+                title_ja(*title)
+            ),
             format!("{name} has become an elder."),
         ),
         TickEvent::Venerable => t(
             lang,
-            format!("{name}は長老になった"),
+            format!("{name}はこの部屋の長老になった"),
             format!("{name} is now a venerable elder."),
         ),
         TickEvent::NeckHint => t(
@@ -53,7 +56,7 @@ pub fn event_text(lang: Lang, name: &str, ev: &TickEvent) -> Option<String> {
         TickEvent::TypeChanged { primary } => t(
             lang,
             format!(
-                "{name}の体の色がうっすら変わった…{}タイプに近づいている！",
+                "{name}の体の色がうっすら変わった…{}っぽくなってきた！",
                 element_name(lang, *primary)
             ),
             format!(
@@ -103,7 +106,7 @@ pub fn runaway_text(lang: Lang, name: &str, nevent: &str) -> (String, String) {
     (
         t(
             lang,
-            format!("{name}は家出してしまった… 行き先：nostr:{nevent}"),
+            format!("{name}は家出してしまった… ここにいるみたい：nostr:{nevent}"),
             format!("{name} ran away... now at nostr:{nevent}"),
         ),
         t(
@@ -128,12 +131,12 @@ pub fn help_text(lang: Lang, m: Option<&Monster>) -> String {
     match m.map(|m| (m.stage, m.is_away())) {
         None => t(
             lang,
-            "わしに頼めるのは、たねまき／なづけ <名前>／ずかん／ヘルプ じゃ".into(),
+            "わしに話しかけて、こう言っておくれ：たねまき（のすもんのたまごを置く）／なづけ <名前>（名前を出す）／ずかん／ヘルプ".into(),
             "Doctor: seed / name <name> / dex / help".into(),
         ),
         Some((Stage::Egg, _)) => t(
             lang,
-            "つかえるコマンド：あたためる／ステータス".into(),
+            "このことばで話しかけてね：あたためる／ステータス".into(),
             "Commands: warm / status".into(),
         ),
         Some((_, away)) => {
@@ -145,7 +148,7 @@ pub fn help_text(lang: Lang, m: Option<&Monster>) -> String {
             let extra_en = if away { " / pickup / sendhome" } else { "" };
             t(
                 lang,
-                format!("つかえるコマンド：ごはん [食べ物]／おやつ／トイレ／おふろ／あそぶ／ステータス{extra_ja}"),
+                format!("このことばで話しかけてね：ごはん（「ごはん りんご」みたいに食べ物も言える）／おやつ／トイレ／おふろ／あそぶ／ステータス{extra_ja}"),
                 format!("Commands: feed [food] / snack / toilet / bath / play / status{extra_en}"),
             )
         }

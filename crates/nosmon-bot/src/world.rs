@@ -8,7 +8,7 @@ use nosmon_core::naming::NamingBook;
 use crate::entry::Entry;
 
 /// R is built from messages received in this window after the deadline.
-pub const DRAW_WINDOW: u64 = 10 * 60;
+pub const DRAW_WINDOW: u64 = 3 * 60;
 
 /// Seeding state of a room before the monster exists.
 #[derive(Debug, Clone)]
