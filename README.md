@@ -18,7 +18,8 @@ cargo run -p nosmon-art --release --bin sheet -- --seed 1 --stage adult --count 
 ```
 
 Other layouts: `--mode stages` (4×5 per stage), `--mode types` (12 elements ×
-4 stages) and `--mode parts` (eyes, brows, mouths, ears). Add
+4 stages), `--mode parts` (eyes, brows, mouths, ears) and `--mode actions`
+(eating each food, a snack and each play for a few creatures). Add
 `--lineage ostrich` for the ostrich line (larvae show the neck hint). See
 `--help`.
 
@@ -119,6 +120,17 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - An egg hatches after 48h; each warming takes 2h off, down to 24h. That
   time is divided by the number of people who warmed (up to 10): five people
   hatch it five times sooner.
+- 「あそぶ」 picks a kind of play at random (from the message id, so a
+  replay picks the same); 「あそぶ どろあそび」 names one: おいかけっこ (tag),
+  ボールあそび (ball), どろあそび (mud), みずあそび (water), かくれんぼ
+  (hide), たこあげ (kite). Each changes the status and stats its own way
+  (`crates/nosmon-core/data/plays.toml`); an unknown word plays a random one
+  and the reply says so. Eating and snacks make the nosmon a little dirty,
+  playing more (mud the most).
+- Replies to eating and playing end with a picture of the nosmon doing it
+  (512px PNG, NIP-92 `imeta` tag). Each look and action is uploaded once and
+  its URL reused; when the upload fails or takes too long the reply goes out
+  without it.
 - Care needs no lively room, only the waiting times, so someone alone can
   raise a nosmon (how lively the room is still shapes growth). Replies are signed at least one second after the
   message they answer, so clients that sort by `created_at` show them below it.
