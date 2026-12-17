@@ -15,6 +15,7 @@ pub enum Mode {
     Stages,
     Types,
     Parts,
+    Actions,
 }
 
 impl Mode {
@@ -24,6 +25,7 @@ impl Mode {
             "stages" => Some(Mode::Stages),
             "types" => Some(Mode::Types),
             "parts" => Some(Mode::Parts),
+            "actions" => Some(Mode::Actions),
             _ => None,
         }
     }
@@ -160,6 +162,7 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
             (v, Element::COUNT)
         }
         Mode::Parts => (parts(a.seed), 14),
+        Mode::Actions => crate::sheet_actions::build(a.seed),
     }
 }
 
