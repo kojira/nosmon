@@ -5,7 +5,8 @@ use crate::palette::OUTLINE;
 use crate::parts::eyes::{EX, EY};
 use crate::svg::{n, Svg};
 
-const BY: f32 = EY - 20.0;
+/// Brow line, clear of the tallest eye and its lash line.
+const BY: f32 = EY - 25.0;
 
 /// `bushy` makes every brow thicker (elder trait).
 pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
@@ -20,7 +21,7 @@ pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
             n(EX + 10.0),
             n(BY + 2.0)
         );
-        svg.line(&d, 6.0 + extra);
+        svg.line(&d, 4.5 + extra);
         return;
     }
     if brows == Brows::None && !bushy {
@@ -48,7 +49,7 @@ pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
                 );
                 svg.line(&d, 3.5 + extra);
             }
-            Brows::Thick => line(svg, 0.0, -1.0, 7.0),
+            Brows::Thick => line(svg, 0.0, -1.5, 5.5),
             Brows::Thin => {
                 let d = format!(
                     "M{} {}Q{} {} {} {}",
@@ -74,18 +75,18 @@ pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool) {
                     svg.line(&d, 3.0 + extra);
                 }
             }
-            Brows::Sad => line(svg, -5.0, 3.0, 4.0),
-            Brows::Angry => line(svg, 4.0, -5.0, 4.5),
+            Brows::Sad => line(svg, -2.5, 1.5, 3.5),
+            Brows::Angry => line(svg, 2.0, -2.5, 4.0),
             Brows::Maro => svg.ellipse(x, BY - 2.0, 5.5 + extra, 4.0 + extra * 0.5, OUTLINE, false),
             Brows::Worried => {
                 let d = format!(
                     "M{} {}Q{} {} {} {}",
                     n(ix),
-                    n(BY - 6.0),
+                    n(BY - 3.0),
                     n(x),
-                    n(BY - 2.0),
+                    n(BY - 2.5),
                     n(ox),
-                    n(BY + 4.0)
+                    n(BY + 2.0)
                 );
                 svg.line(&d, 3.5 + extra);
             }

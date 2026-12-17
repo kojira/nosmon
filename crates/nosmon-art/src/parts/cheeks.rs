@@ -6,8 +6,8 @@ use crate::parts::eyes::{EX, EY};
 use crate::parts::shapes::swirl_d;
 use crate::svg::{n, Svg};
 
-const CX: f32 = EX + 12.0;
-const CY: f32 = EY + 16.0;
+const CX: f32 = EX + 11.0;
+const CY: f32 = EY + 18.0;
 
 pub fn draw(svg: &mut Svg, cheeks: Cheeks, pal: &Palette) {
     let c = pal.cheek.hex();

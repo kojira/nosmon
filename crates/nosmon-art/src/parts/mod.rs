@@ -10,6 +10,7 @@ pub mod cheeks;
 pub mod ears;
 pub mod egg;
 pub mod elder;
+pub mod eye_paint;
 pub mod eyes;
 pub mod face;
 pub mod food_props;

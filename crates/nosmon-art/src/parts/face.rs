@@ -14,7 +14,7 @@ pub fn draw(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, bushy_brows: 
         n(a.face_scale)
     ));
     cheeks::draw(svg, g.cheeks, pal);
-    eyes::draw(svg, g.eyes);
+    eyes::draw(svg, g.eyes, pal);
     brows::draw(svg, g.brows, bushy_brows);
     mouth::draw(svg, g.mouth);
     svg.close_group();

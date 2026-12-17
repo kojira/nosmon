@@ -155,3 +155,39 @@ fn element_tint_changes_colour() {
     );
     assert_ne!(a, b);
 }
+
+/// Every eye kind draws its own picture, and the open eyes carry the
+/// gradient iris with white highlights.
+#[test]
+fn eye_kinds_are_distinct_and_open_eyes_shine() {
+    let base = Genome::from_seed(9);
+    let t = Types::single(Element::Water);
+    let svgs: Vec<String> = Eyes::ALL
+        .iter()
+        .map(|&e| {
+            let g = Genome { eyes: e, ..base };
+            render_svg(
+                &g,
+                Stage::Larva,
+                Build::Clever,
+                Lineage::Standard,
+                t,
+                0,
+                false,
+            )
+        })
+        .collect();
+    for (i, a) in svgs.iter().enumerate() {
+        for b in &svgs[i + 1..] {
+            assert_ne!(a, b);
+        }
+    }
+    for (e, svg) in Eyes::ALL.iter().zip(&svgs) {
+        let open = !matches!(
+            e,
+            Eyes::Narrow | Eyes::Closed | Eyes::Heart | Eyes::Star | Eyes::Swirl
+        );
+        assert_eq!(svg.contains("url(#eyeIris)"), open, "{e:?}");
+        assert!(svg.contains("fill=\"#ffffff\""), "{e:?}");
+    }
+}
