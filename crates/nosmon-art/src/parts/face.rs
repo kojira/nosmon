@@ -1,6 +1,6 @@
 //! Face assembly: eyes, brows, mouth and cheeks placed at the face anchor.
 
-use crate::genome::Genome;
+use crate::genome::{Eyes, Genome};
 use crate::palette::Palette;
 use crate::parts::anchors::Anchors;
 use crate::parts::{brows, cheeks, eyes, mouth};
@@ -15,7 +15,7 @@ pub fn draw(svg: &mut Svg, g: &Genome, a: &Anchors, pal: &Palette, bushy_brows: 
     ));
     cheeks::draw(svg, g.cheeks, pal);
     eyes::draw(svg, g.eyes, pal);
-    brows::draw(svg, g.brows, bushy_brows);
+    brows::draw(svg, g.brows, bushy_brows, g.eyes == Eyes::Cyclops);
     mouth::draw(svg, g.mouth);
     svg.close_group();
 }
