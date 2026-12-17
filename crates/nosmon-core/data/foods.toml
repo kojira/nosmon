@@ -1,47 +1,59 @@
 # Food words for "ごはん <food>" (folded: hiragana, lowercase).
 # Unknown foods count as "normal" and get a "それは知らないなあ" reply.
+# `key` names the group (log and picture); plain "ごはん" is "plain".
 points = 3.0
 
 [[food]]
+key = "vegetable"
 words = ["やさい", "くだもの", "りんご", "にんじん", "vegetable", "fruit", "apple"]
 types = ["grass"]
 
 [[food]]
+key = "fish"
 words = ["さかな", "おさかな", "fish"]
 types = ["water"]
 
 [[food]]
+key = "spicy"
 words = ["からいもの", "からい", "とうがらし", "かれー", "spicy", "curry"]
 types = ["fire"]
 
 [[food]]
+key = "battery"
 words = ["でんち", "battery"]
 types = ["thunder", "robo"]
 
 [[food]]
+key = "stone"
 words = ["いし", "すな", "stone", "rock"]
 types = ["earth"]
 
 [[food]]
+key = "bug"
 words = ["むし", "bug", "insect"]
 types = ["flying"]
 
 [[food]]
+key = "ice"
 words = ["あいす", "かきごおり", "ice", "icecream"]
 types = ["ice"]
 
 [[food]]
+key = "honey"
 words = ["はちみつ", "honey"]
 types = ["light"]
 
 [[food]]
+key = "mushroom"
 words = ["きのこ", "mushroom"]
 types = ["dark"]
 
 [[food]]
+key = "fluffy"
 words = ["ふうせんがむ", "わたあめ", "cottoncandy"]
 types = ["wind"]
 
 [[food]]
+key = "rice"
 words = ["ごはん", "おにぎり", "ぱん", "rice", "bread"]
 types = ["normal"]

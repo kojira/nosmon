@@ -4,6 +4,7 @@ use nosmon_art::{Build, Lineage, Stage};
 
 use crate::care::{CareOutcome, Refusal};
 use crate::monster::{Branch, CareKind, Monster};
+use crate::play::play_by_key;
 use crate::stats::StatKind;
 use crate::types::element_ja;
 
@@ -146,15 +147,22 @@ pub fn care_text(lang: Lang, name: &str, o: &CareOutcome, now: u64) -> String {
         .map(|p| format!("{} {}→{}", p.1, p.2, p.3))
         .collect();
     let wait = minutes(o.next_care_at.saturating_sub(now));
+    let play = o.play.and_then(play_by_key);
     let ja_head = match o.kind {
         CareKind::Warm => format!("{name}のたまごをあたためた！"),
         CareKind::Feed => format!("{name}はごはんを食べた！"),
         CareKind::Snack => format!("{name}はおやつを食べた！"),
         CareKind::Toilet => format!("{name}はトイレをすませた！"),
         CareKind::Bath => format!("{name}はおふろに入った…ちょっといやそう"),
-        CareKind::Play => format!("{name}はたくさんあそんだ！"),
+        CareKind::Play => match play {
+            Some(p) => format!("{name}は{}であそんだ！", p.ja),
+            None => format!("{name}はたくさんあそんだ！"),
+        },
     };
-    let en_head = format!("{name}: {}!", care_name(Lang::En, o.kind));
+    let en_head = match play {
+        Some(p) => format!("{name}: {}!", p.en),
+        None => format!("{name}: {}!", care_name(Lang::En, o.kind)),
+    };
     let unknown = if o.unknown_food {
         t(
             lang,
@@ -164,14 +172,22 @@ pub fn care_text(lang: Lang, name: &str, o: &CareOutcome, now: u64) -> String {
     } else {
         String::new()
     };
+    let unknown_play = match play.filter(|_| o.unknown_play) {
+        Some(p) => t(
+            lang,
+            format!("それは知らないあそびだから、{}にしたよ\n", p.ja),
+            format!("Never heard of that game, so: {}.\n", p.en),
+        ),
+        None => String::new(),
+    };
     t(
         lang,
         format!(
-            "{ja_head}{unknown} {}。次のお世話はあと {wait}分",
+            "{unknown_play}{ja_head}{unknown} {}。次のお世話はあと {wait}分",
             ja_list.join("、")
         ),
         format!(
-            "{en_head}{unknown} {}. Next care in {wait} min.",
+            "{unknown_play}{en_head}{unknown} {}. Next care in {wait} min.",
             en_list.join(", ")
         ),
     )

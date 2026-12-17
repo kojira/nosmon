@@ -83,3 +83,31 @@ fn speech_keeps_no_text_and_dedups_ids() {
     db.note_account("alice", T0).unwrap();
     assert_eq!(db.first_seen("alice").unwrap(), Some(T0));
 }
+
+#[test]
+fn care_entries_without_food_or_play_still_load() {
+    let old = r#"{"type":"care","monster":"m1","room":"r","pubkey":"a","command":"play","at":5,"before":[1,2,3,4,5,6],"after":[1,2,3,4,5,6]}"#;
+    let e: Entry = serde_json::from_str(old).unwrap();
+    assert!(matches!(
+        e,
+        Entry::Care {
+            food: None,
+            play: None,
+            ..
+        }
+    ));
+    let new = Entry::Care {
+        monster: "m1".into(),
+        room: "r".into(),
+        pubkey: "a".into(),
+        command: "play".into(),
+        at: 5,
+        before: [0; 6],
+        after: [0; 6],
+        food: None,
+        play: Some("mud".into()),
+    };
+    let json = serde_json::to_string(&new).unwrap();
+    assert!(json.contains(r#""play":"mud""#) && !json.contains("food"));
+    assert_eq!(serde_json::from_str::<Entry>(&json).unwrap(), new);
+}

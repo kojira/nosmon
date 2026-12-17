@@ -16,6 +16,7 @@ struct FoodFile {
 
 #[derive(Debug, Deserialize)]
 struct FoodRow {
+    key: String,
     words: Vec<String>,
     types: Vec<String>,
 }
@@ -28,6 +29,18 @@ pub struct FoodEffect {
     pub points: f32,
     /// True when the word was given but is not in the table.
     pub unknown: bool,
+    /// Food group: a `key` from foods.toml, [`PLAIN_FOOD`] or [`UNKNOWN_FOOD`].
+    pub key: &'static str,
+}
+
+/// Group of plain "ごはん" with no food word.
+pub const PLAIN_FOOD: &str = "plain";
+/// Group of a food word that is not in the table.
+pub const UNKNOWN_FOOD: &str = "unknown";
+
+/// Every food group key in foods.toml, in file order.
+pub fn food_keys() -> Vec<&'static str> {
+    table().food.iter().map(|row| row.key.as_str()).collect()
 }
 
 fn table() -> &'static FoodFile {
@@ -44,6 +57,7 @@ pub fn lookup_food(word: Option<&str>) -> FoodEffect {
         types: vec![Element::Normal],
         points: t.points,
         unknown: false,
+        key: PLAIN_FOOD,
     };
     let Some(word) = word else {
         return normal;
@@ -58,9 +72,11 @@ pub fn lookup_food(word: Option<&str>) -> FoodEffect {
                 .collect(),
             points: t.points,
             unknown: false,
+            key: row.key.as_str(),
         },
         None => FoodEffect {
             unknown: true,
+            key: UNKNOWN_FOOD,
             ..normal
         },
     }

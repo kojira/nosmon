@@ -178,10 +178,17 @@ pub fn help_text(lang: Lang, m: Option<&Monster>) -> String {
                 ""
             };
             let extra_en = if away { " / pickup / sendhome" } else { "" };
+            let plays = crate::play::plays();
+            let ja_plays: Vec<&str> = plays.iter().map(|p| p.ja.as_str()).collect();
+            // The first ASCII word of each play is what an English speaker types.
+            let en_plays: Vec<&str> = plays
+                .iter()
+                .filter_map(|p| p.words.iter().find(|w| w.is_ascii()).map(String::as_str))
+                .collect();
             t(
                 lang,
-                format!("このことばで話しかけてね：ごはん（「ごはん りんご」みたいに食べ物も言える）／おやつ／トイレ／おふろ／あそぶ／ステータス{extra_ja}"),
-                format!("Commands: feed [food] / snack / toilet / bath / play / status{extra_en}"),
+                format!("このことばで話しかけてね：ごはん（「ごはん りんご」みたいに食べ物も言える）／おやつ／トイレ／おふろ／あそぶ（「あそぶ どろあそび」みたいに遊びも言える）／ステータス{extra_ja}\nあそび：{}", ja_plays.join("、")),
+                format!("Commands: feed [food] / snack / toilet / bath / play [game] / status{extra_en}\nGames: {}", en_plays.join(", ")),
             )
         }
     }

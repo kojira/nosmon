@@ -6,6 +6,7 @@ use crate::care_table::care_table;
 use crate::clock::{local_day, local_hour, Timestamp, MINUTE};
 use crate::food::lookup_food;
 use crate::monster::{CareKind, Monster};
+use crate::play::choose_play;
 use crate::room::{Liveliness, Room, LIVELY_MIN_SPEAKERS};
 use crate::stats::{StatKind, Stats, StatusView};
 use crate::types::element_from_key;
@@ -44,6 +45,12 @@ pub struct CareOutcome {
     pub types_added: Vec<(Element, f32)>,
     /// "ごはん <food>" with a food not in the table.
     pub unknown_food: bool,
+    /// Food group key (feed only), see [`crate::food::FoodEffect::key`].
+    pub food: Option<&'static str>,
+    /// Play key (play only), from plays.toml.
+    pub play: Option<&'static str>,
+    /// "あそぶ <play>" with a word that names no play (a random one was done).
+    pub unknown_play: bool,
     pub next_care_at: Timestamp,
 }
 
@@ -53,6 +60,11 @@ pub struct CareRequest<'a> {
     pub pubkey: &'a str,
     pub kind: CareKind,
     pub food: Option<&'a str>,
+    /// Optional play word for "あそぶ <play>".
+    pub play: Option<&'a str>,
+    /// Picks the play when none (or an unknown one) is named; derived from
+    /// the event id so a replay picks the same.
+    pub roll: u64,
     /// Event `created_at`.
     pub sent_at: Timestamp,
     pub now: Timestamp,
@@ -112,7 +124,8 @@ pub fn care(
 
 fn apply(m: &mut Monster, req: &CareRequest, live: Liveliness) -> CareOutcome {
     let table = care_table();
-    let eff = table.effect(req.kind);
+    let chosen = (req.kind == CareKind::Play).then(|| choose_play(req.play, req.roll));
+    let eff = chosen.map_or(table.effect(req.kind), |c| &c.play.effect);
     let now = req.now;
     let before = m.status.rounded();
     let stats_before = m.stats;
@@ -135,6 +148,7 @@ fn apply(m: &mut Monster, req: &CareRequest, live: Liveliness) -> CareOutcome {
     if req.kind != CareKind::Warm {
         m.stats.add(StatKind::Int, int_gain(live.speakers));
     }
+    m.stats.add(StatKind::Int, eff.int);
     m.plumpness += eff.plumpness;
 
     let mut types_added: Vec<(Element, f32)> = eff
@@ -144,9 +158,11 @@ fn apply(m: &mut Monster, req: &CareRequest, live: Liveliness) -> CareOutcome {
         .map(|e| (e, table.type_points))
         .collect();
     let mut unknown_food = false;
+    let mut food = None;
     if req.kind == CareKind::Feed {
         let f = lookup_food(req.food);
         unknown_food = f.unknown;
+        food = Some(f.key);
         types_added.extend(f.types.iter().map(|&e| (e, f.points)));
     }
     match local_hour(now) {
@@ -167,6 +183,9 @@ fn apply(m: &mut Monster, req: &CareRequest, live: Liveliness) -> CareOutcome {
         stats_after: m.stats,
         types_added,
         unknown_food,
+        food,
+        play: chosen.map(|c| c.play.key.as_str()),
+        unknown_play: chosen.is_some_and(|c| c.unknown),
         next_care_at: now + ROOM_INTERVAL,
     }
 }

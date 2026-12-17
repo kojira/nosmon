@@ -38,15 +38,15 @@ impl Bot {
             MonsterCommand::Snack => Some(CareKind::Snack),
             MonsterCommand::Toilet => Some(CareKind::Toilet),
             MonsterCommand::Bath => Some(CareKind::Bath),
-            MonsterCommand::Play => Some(CareKind::Play),
+            MonsterCommand::Play(_) => Some(CareKind::Play),
             _ => None,
         };
         if let Some(kind) = kind {
-            let food = match &cmd {
-                MonsterCommand::Feed(f) => f.clone(),
+            let word = match &cmd {
+                MonsterCommand::Feed(w) | MonsterCommand::Play(w) => w.clone(),
                 _ => None,
             };
-            return self.do_care(id, room, event, kind, food.as_deref());
+            return self.do_care(id, room, event, kind, word.as_deref());
         }
         match cmd {
             MonsterCommand::Status => self.reply(&keys, room, event, &status_text(Lang::Ja, &m)),
@@ -67,7 +67,7 @@ impl Bot {
         room: &str,
         event: &Event,
         kind: CareKind,
-        food: Option<&str>,
+        word: Option<&str>,
     ) -> Result<()> {
         let now = self.now();
         let author = event.pubkey.to_hex();
@@ -75,10 +75,13 @@ impl Bot {
         let core_room = self.core_room(room, now);
         let keys = self.voice_keys(id);
         let mut m = self.world.monsters[id].monster.clone();
+        let roll = u64::from_be_bytes(event.id.to_bytes()[..8].try_into().expect("8 bytes"));
         let req = CareRequest {
             pubkey: &author,
             kind,
-            food,
+            food: word.filter(|_| kind == CareKind::Feed),
+            play: word.filter(|_| kind == CareKind::Play),
+            roll,
             sent_at,
             now,
         };
@@ -89,8 +92,6 @@ impl Bot {
         let o = match result {
             Ok(o) => o,
             Err(r) => {
-                let roll =
-                    u64::from_be_bytes(event.id.to_bytes()[..8].try_into().expect("8 bytes"));
                 let text = format!(
                     "{}\n{}",
                     voice::rest_line(&m, roll),
@@ -110,10 +111,11 @@ impl Bot {
             at: now,
             before: v(o.before),
             after: v(o.after),
+            food: o.food.map(str::to_owned),
+            play: o.play.map(str::to_owned),
         })?;
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
         // the monster's own words in 「」 first, then narration, in one post
-        let roll = u64::from_be_bytes(event.id.to_bytes()[..8].try_into().expect("8 bytes"));
         let mut text = care_text(Lang::Ja, &m.name, &o, now);
         if adult_chatter(&m, roll) {
             text = format!("{}\n{text}", voice::chatter_line(&m, roll / 7));

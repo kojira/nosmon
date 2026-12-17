@@ -27,7 +27,8 @@ pub enum MonsterCommand {
     Snack,
     Toilet,
     Bath,
-    Play,
+    /// Optional play word, folded (hiragana, lowercase).
+    Play(Option<String>),
     Status,
     Pickup,
     SendHome,
@@ -95,13 +96,15 @@ pub fn parse_monster(text: &str) -> MonsterCommand {
         (SNACK, MonsterCommand::Snack),
         (TOILET, MonsterCommand::Toilet),
         (BATH, MonsterCommand::Bath),
-        (PLAY, MonsterCommand::Play),
         (STATUS, MonsterCommand::Status),
         (PICKUP, MonsterCommand::Pickup),
         (SENDHOME, MonsterCommand::SendHome),
     ];
     if FEED.contains(&w) {
         return MonsterCommand::Feed(args.first().map(|a| fold(a)));
+    }
+    if PLAY.contains(&w) {
+        return MonsterCommand::Play(args.first().map(|a| fold(a)));
     }
     table
         .iter()
@@ -112,7 +115,7 @@ pub fn parse_monster(text: &str) -> MonsterCommand {
 
 /// A message that is nothing but a care word ("あたためる", "ごはん りんご"),
 /// for rooms where people talk without mentioning the nosmon.
-/// Only feed takes one extra word; anything longer is ordinary chat.
+/// Only feed and play take one extra word; anything longer is ordinary chat.
 pub fn bare_monster(text: &str) -> Option<MonsterCommand> {
     // Care words are short; skip normalising long chat.
     if text.len() > 200 {
@@ -122,7 +125,7 @@ pub fn bare_monster(text: &str) -> Option<MonsterCommand> {
     let cmd = parse_monster(text);
     let ok = match cmd {
         MonsterCommand::Unknown(_) => false,
-        MonsterCommand::Feed(_) => args.len() <= 1,
+        MonsterCommand::Feed(_) | MonsterCommand::Play(_) => args.len() <= 1,
         _ => args.is_empty(),
     };
     ok.then_some(cmd)

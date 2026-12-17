@@ -11,11 +11,13 @@ types = ["fire"]
 [feed]
 hunger = 25.0
 toilet = 10.0
+clean = -5.0
 hp = 2
 
 [snack]
 hunger = 10.0
 mood = 15.0
+clean = -5.0
 plumpness = 1
 
 [toilet]
@@ -28,8 +30,5 @@ clean = 40.0
 mood = -5.0
 types = ["water"]
 
+# Play effects depend on the kind of play: see plays.toml.
 [play]
-mood = 20.0
-hunger = -10.0
-spd = 2
-types = ["wind"]

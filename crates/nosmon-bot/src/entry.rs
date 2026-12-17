@@ -73,6 +73,12 @@ pub enum Entry {
         at: u64,
         before: [u8; 6],
         after: [u8; 6],
+        /// Food group of a feed ("fish", "plain", "unknown"); none in older logs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        food: Option<String>,
+        /// Play key of a play ("mud"); none in older logs.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        play: Option<String>,
     },
     /// Topic points from a chat message (the text itself is not kept).
     Topic {

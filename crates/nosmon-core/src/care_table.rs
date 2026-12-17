@@ -17,6 +17,8 @@ pub struct CareEffect {
     pub toilet_reset: bool,
     pub hp: u32,
     pub spd: u32,
+    /// かしこさ on top of the usual gain from a lively room.
+    pub int: u32,
     pub plumpness: u32,
     pub types: Vec<String>,
 }

@@ -1,0 +1,70 @@
+# Play kinds for "あそぶ <play>" (words folded: hiragana, lowercase).
+# Plain "あそぶ" picks one at random from the message id; an unknown word
+# does the same and the reply says so. Every play gets dirtier than eating
+# (feed and snack are clean -5 in care.toml). Types get `type_points` each.
+
+[[play]]
+key = "chase"
+ja = "おいかけっこ"
+en = "tag"
+words = ["おいかけっこ", "おにごっこ", "かけっこ", "tag", "chase"]
+mood = 20.0
+hunger = -15.0
+clean = -12.0
+spd = 3
+types = ["wind"]
+
+[[play]]
+key = "ball"
+ja = "ボールあそび"
+en = "ball"
+words = ["ぼーるあそび", "ぼーる", "ball"]
+mood = 20.0
+hunger = -10.0
+clean = -10.0
+spd = 2
+hp = 1
+types = ["normal"]
+
+[[play]]
+key = "mud"
+ja = "どろあそび"
+en = "mud play"
+words = ["どろあそび", "どろんこ", "どろ", "mud"]
+mood = 25.0
+hunger = -10.0
+clean = -25.0
+hp = 2
+types = ["earth"]
+
+[[play]]
+key = "water"
+ja = "みずあそび"
+en = "water play"
+words = ["みずあそび", "みず", "water", "splash"]
+mood = 20.0
+hunger = -8.0
+clean = -10.0
+types = ["water"]
+
+[[play]]
+key = "hide"
+ja = "かくれんぼ"
+en = "hide-and-seek"
+words = ["かくれんぼ", "hide", "hideandseek"]
+mood = 15.0
+hunger = -5.0
+clean = -12.0
+int = 1
+types = ["dark"]
+
+[[play]]
+key = "kite"
+ja = "たこあげ"
+en = "kite flying"
+words = ["たこあげ", "たこ", "kite"]
+mood = 18.0
+hunger = -8.0
+clean = -10.0
+spd = 1
+types = ["flying"]

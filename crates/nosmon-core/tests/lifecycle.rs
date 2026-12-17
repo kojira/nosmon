@@ -24,20 +24,21 @@ fn egg_to_venerable_elder_with_fake_clock() {
     );
     assert_eq!(m.stage, Stage::Larva);
 
-    // Feed-heavy larva → sturdy adult.
+    // Feed-heavy larva → sturdy adult. Eating and play dirty it, so it is
+    // cared for hourly with a bath in every round to stay well.
     let plan = [
+        CareKind::Feed,
+        CareKind::Bath,
         CareKind::Feed,
         CareKind::Toilet,
         CareKind::Feed,
         CareKind::Play,
-        CareKind::Feed,
-        CareKind::Bath,
     ];
-    for i in 0..(5 * 12 - 1) {
+    for i in 0..(5 * 24 - 1) {
         let who = format!("p{}", i % 3);
         let kind = plan[i % plan.len()];
         do_care(&mut m, &who, kind, Some("やさい"), clock.now, 2).unwrap();
-        run_hours(&mut m, &mut clock, 2);
+        run_hours(&mut m, &mut clock, 1);
     }
     let ev = run_hours(&mut m, &mut clock, 12);
     assert_eq!(m.stage, Stage::Adult, "{ev:?}");

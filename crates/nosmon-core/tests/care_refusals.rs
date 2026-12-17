@@ -77,6 +77,8 @@ fn caring_alone_in_a_quiet_room() {
         pubkey: "solo",
         kind: CareKind::Feed,
         food: None,
+        play: None,
+        roll: 0,
         sent_at: now,
         now,
     };
@@ -92,6 +94,8 @@ fn late_delivery_is_refused() {
         pubkey: "a",
         kind: CareKind::Feed,
         food: None,
+        play: None,
+        roll: 0,
         sent_at: clock.now - 11 * MINUTE,
         now: clock.now,
     };
@@ -112,6 +116,8 @@ fn warming_alone_in_a_quiet_room() {
         pubkey: "solo",
         kind: CareKind::Warm,
         food: None,
+        play: None,
+        roll: 0,
         sent_at: now,
         now,
     };

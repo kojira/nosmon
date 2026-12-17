@@ -41,6 +41,8 @@ pub fn do_care(
         pubkey: who,
         kind,
         food,
+        play: None,
+        roll: 0,
         sent_at: now,
         now,
     };
