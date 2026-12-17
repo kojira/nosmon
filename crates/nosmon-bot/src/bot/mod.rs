@@ -73,7 +73,7 @@ pub struct Bot {
     looks: HashMap<String, String>,
     /// Monster id → wall time before which no new upload is tried.
     upload_retry_at: HashMap<String, Timestamp>,
-    /// Monster id → wall time before which no eating or play picture upload
+    /// Monster id → wall time before which no eating, play or bath picture upload
     /// is tried (after a failure).
     action_upload_retry_at: HashMap<String, Timestamp>,
     /// Game time the database was created (start of the bootstrap period).

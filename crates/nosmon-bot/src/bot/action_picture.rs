@@ -1,4 +1,5 @@
-//! Pictures of a monster eating or playing, attached to the care reply.
+//! Pictures of a monster eating, playing or bathing, attached to the care
+//! reply.
 //! Each (look, action) is uploaded once and its URL reused from the log.
 
 use std::time::{Duration, Instant};
@@ -43,14 +44,15 @@ impl ActionPicture {
     }
 }
 
-/// What the care looks like: eating a food group, a snack or a play.
-/// Warming, toilet and bath have no picture.
+/// What the care looks like: eating a food group, a snack, a play or a
+/// bath. Warming and toilet have no picture.
 pub fn care_action(o: &CareOutcome) -> Option<Action> {
     match o.kind {
         CareKind::Feed => Action::from_key(&format!("feed:{}", o.food?)),
         CareKind::Snack => Some(Action::Snack),
         CareKind::Play => Action::from_key(&format!("play:{}", o.play?)),
-        CareKind::Warm | CareKind::Toilet | CareKind::Bath => None,
+        CareKind::Bath => Some(Action::Bath),
+        CareKind::Warm | CareKind::Toilet => None,
     }
 }
 

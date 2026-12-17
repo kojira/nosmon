@@ -82,7 +82,7 @@ pub struct World {
     pub care_times: BTreeMap<String, Vec<u64>>,
     /// Game time of the last normal shutdown.
     pub stopped_at: Option<u64>,
-    /// Eating and play pictures: look key + action → (sha256 hex, url).
+    /// Eating, play and bath pictures: look key + action → (sha256 hex, url).
     pub action_pictures: BTreeMap<String, (String, String)>,
 }
 

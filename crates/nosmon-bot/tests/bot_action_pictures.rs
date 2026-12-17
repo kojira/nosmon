@@ -59,13 +59,13 @@ fn play_reply_carries_a_picture_that_is_uploaded_once() {
     let key = action_picture_key(&look, Action::Play(PlayKind::Mud));
     assert_eq!(k.bot.world.action_pictures[&key].1, pic);
 
-    // Eating has its own picture; toilet and bath have none.
+    // Eating has its own picture; the toilet has none.
     k.advance(11 * MINUTE);
     let r = k.tell_replies(&who, &room, &mpk, "ごはん さかな");
     let fish = r[0].content.lines().last().unwrap().to_owned();
     assert!(fish.ends_with(".png") && fish != pic, "{}", r[0].content);
     k.advance(11 * MINUTE);
-    let r = k.tell_replies(&who, &room, &mpk, "おふろ");
+    let r = k.tell_replies(&who, &room, &mpk, "といれ");
     assert!(imeta(&r[0]).is_none());
     assert!(!r[0].content.contains(".png"));
 
@@ -146,4 +146,52 @@ fn every_food_group_and_play_has_a_picture() {
             p.key
         );
     }
+}
+
+#[test]
+fn bath_reply_carries_a_picture_reused_for_the_same_look() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let (url, store) = rt.block_on(start_blossom());
+    let mut k = Kit::with_blossom(&url);
+    let (room, id, who) = larva(&mut k);
+    let mpk = k.monster_pk(&id);
+    let before = store.lock().unwrap().uploads;
+
+    let r = k.tell_replies(&who, &room, &mpk, "おふろ");
+    assert_eq!(r.len(), 1);
+    let text = &r[0].content;
+    assert!(text.contains("おふろに入った"), "{text}");
+    let pic = text.lines().last().unwrap().to_owned();
+    assert!(pic.starts_with(&url) && pic.ends_with(".png"), "{text}");
+    let tag = imeta(&r[0]).expect("imeta tag");
+    assert_eq!(tag[0], format!("url {pic}"));
+    assert_eq!(tag[3], "dim 512x512");
+    assert_eq!(store.lock().unwrap().uploads, before + 1);
+
+    k.advance(11 * MINUTE);
+    let look = nosmon_bot::art::look_key(&k.bot.world.monsters[&id].monster);
+    let r = k.tell_replies(&who, &room, &mpk, "bath");
+    assert_eq!(r[0].content.lines().last().unwrap(), pic);
+    assert_eq!(store.lock().unwrap().uploads, before + 1);
+    let key = action_picture_key(&look, Action::Bath);
+    assert!(key.ends_with("|bath"));
+    assert_eq!(k.bot.world.action_pictures[&key].1, pic);
+}
+
+#[test]
+fn bath_for_an_egg_has_no_picture() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let (url, store) = rt.block_on(start_blossom());
+    let mut k = Kit::with_blossom(&url);
+    let owner = k.old_user();
+    let room = k.room(&owner);
+    let id = k.hatch(&room, "タマ");
+    assert_eq!(k.bot.world.monsters[&id].monster.stage, Stage::Egg);
+    let mpk = k.monster_pk(&id);
+    let who = k.old_user();
+    let before = store.lock().unwrap().uploads;
+    let r = k.tell_replies(&who, &room, &mpk, "おふろ");
+    assert!(r.iter().all(|e| imeta(e).is_none()));
+    assert!(k.bot.world.action_pictures.is_empty());
+    assert_eq!(store.lock().unwrap().uploads, before);
 }
