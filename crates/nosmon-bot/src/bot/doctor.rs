@@ -44,7 +44,7 @@ impl Bot {
                 let m = self.world.in_room(room).first().map(|e| e.monster.clone());
                 self.doctor_reply(room, event, &help_text(Lang::Ja, m.as_ref()))
             }
-            DoctorCommand::Dex => {
+            DoctorCommand::Dex(_) => {
                 let list: Vec<String> = self.world.dex.iter().cloned().collect();
                 self.doctor_reply(room, event, &texts::dex(&list))
             }

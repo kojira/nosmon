@@ -4,6 +4,7 @@ pub mod care;
 pub mod care_table;
 pub mod clock;
 pub mod command;
+pub mod dex;
 pub mod event;
 pub mod evolution;
 pub mod food;

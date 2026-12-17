@@ -1,0 +1,148 @@
+# The nosmon dex (図鑑): one entry per species key (see `text::species_key`),
+# numbered in growth order. `about` and `hint` are the doctor's words; hints
+# never give numbers from evolution.toml. Ostrich adults are always nimble
+# today; add rows here when the ostrich line gets more builds.
+
+[[species]]
+key = "egg"
+no = 1
+ja = "のすたまご"
+en = "Nosegg"
+about = "のすもんのたまごじゃ。あたためてもらえる日を、じっと待っておる。"
+hint = "部屋でわしに「たねまき」と頼めば、きっと会えるぞ。"
+
+[[species]]
+key = "larva-lively"
+no = 2
+ja = "にぎやかっこ"
+en = "Lively Kid"
+about = "にぎやかな部屋でたくさんの人に温められて生まれた子じゃ。元気がありあまっておるのう。"
+hint = "おおぜいであたためたたまごから生まれるらしいのう。"
+
+[[species]]
+key = "larva-mellow"
+no = 3
+ja = "まったりっこ"
+en = "Mellow Kid"
+about = "少しの人にゆっくり温められて生まれた子じゃ。のんびり屋さんじゃのう。"
+hint = "少しの人でじっくりあたためたたまごから生まれるそうじゃ。"
+
+[[species]]
+key = "adult-standard-sturdy"
+no = 4
+ja = "ちからもち"
+en = "Strongling"
+about = "ごはんをたっぷりもらって、がっしり育った子じゃ。力くらべなら負けんぞ。"
+hint = "ちびのころにごはんをたっぷりもらうと、こうなるかもしれんのう。"
+
+[[species]]
+key = "adult-standard-nimble"
+no = 5
+ja = "すばしっこ"
+en = "Quickling"
+about = "よく遊んでもらって、身軽に育った子じゃ。じっとしておるのが苦手でのう。"
+hint = "ちびのころにたくさん遊んでもらうと、こうなるかもしれんのう。"
+
+[[species]]
+key = "adult-standard-clever"
+no = 6
+ja = "ものしり"
+en = "Knowling"
+about = "みんなのおしゃべりを聞いて育った、かしこい子じゃ。ものおぼえがよいのう。"
+hint = "にぎやかな部屋で、みんなの話を聞いて育つとこうなるらしい。"
+
+[[species]]
+key = "adult-standard-sulky"
+no = 7
+ja = "すねっこ"
+en = "Sulkling"
+about = "あまりかまってもらえず、ちょっぴりすねて育った子じゃ。やさしくしてやっておくれ。"
+hint = "ちびのころにかまってもらえんと、すねてしまうんじゃ……。"
+
+[[species]]
+key = "adult-ostrich-nimble"
+no = 8
+ja = "かけあしダチョウ"
+en = "Dash Ostrich"
+about = "走りまわって遊ぶうちに、首と足がすらりとのびた子じゃ。かけっこなら一番じゃのう。"
+hint = "よく走りまわって遊ぶちびは、首がのびてくることがあるらしいぞ。"
+
+[[species]]
+key = "elder-standard-sturdy"
+no = 9
+ja = "ちからもちのおおもの"
+en = "Great Strongling"
+about = "ちからもちが年を重ねて、どっしり落ちついた姿じゃ。部屋の頼れる柱じゃのう。"
+hint = "ちからもちが長く元気にくらすと、こうなるそうじゃ。"
+
+[[species]]
+key = "elder-standard-nimble"
+no = 10
+ja = "すばしっこのおおもの"
+en = "Great Quickling"
+about = "すばしっこが年を重ねた姿じゃ。足どりはゆっくりでも、目はきらきらしておる。"
+hint = "すばしっこが長く元気にくらすと、こうなるそうじゃ。"
+
+[[species]]
+key = "elder-standard-clever"
+no = 11
+ja = "ものしりのおおもの"
+en = "Great Knowling"
+about = "ものしりが年を重ねた姿じゃ。部屋のことなら、なんでも覚えておるぞ。"
+hint = "ものしりが長く元気にくらすと、こうなるそうじゃ。"
+
+[[species]]
+key = "elder-standard-sulky"
+no = 12
+ja = "すねっこのおおもの"
+en = "Great Sulkling"
+about = "すねっこが年を重ねた姿じゃ。むすっとしておっても、ほんとうはさみしがりじゃのう。"
+hint = "すねっこが長く元気にくらすと、こうなるそうじゃ。"
+
+[[species]]
+key = "elder-ostrich-nimble"
+no = 13
+ja = "かけあしダチョウのおおもの"
+en = "Great Dash Ostrich"
+about = "かけあしダチョウが年を重ねた姿じゃ。むかしは風より速かったそうじゃよ。"
+hint = "かけあしダチョウが長く元気にくらすと、こうなるそうじゃ。"
+
+[[species]]
+key = "venerable-standard-sturdy"
+no = 14
+ja = "ちからもちのちょうろう"
+en = "Elder Strongling"
+about = "長い年月を部屋で過ごした、ちからもちの長老じゃ。みんなに大事にされてきた証じゃのう。"
+hint = "ちからもちのおおものが、もっと長生きするとこうなるぞ。"
+
+[[species]]
+key = "venerable-standard-nimble"
+no = 15
+ja = "すばしっこのちょうろう"
+en = "Elder Quickling"
+about = "長い年月を部屋で過ごした、すばしっこの長老じゃ。いまでも遊びの話になると目がかがやくのう。"
+hint = "すばしっこのおおものが、もっと長生きするとこうなるぞ。"
+
+[[species]]
+key = "venerable-standard-clever"
+no = 16
+ja = "ものしりのちょうろう"
+en = "Elder Knowling"
+about = "長い年月を部屋で過ごした、ものしりの長老じゃ。わしより物知りかもしれんのう。"
+hint = "ものしりのおおものが、もっと長生きするとこうなるぞ。"
+
+[[species]]
+key = "venerable-standard-sulky"
+no = 17
+ja = "すねっこのちょうろう"
+en = "Elder Sulkling"
+about = "長い年月を部屋で過ごした、すねっこの長老じゃ。すねながらも、みんなを見守ってきたのじゃ。"
+hint = "すねっこのおおものが、もっと長生きするとこうなるぞ。"
+
+[[species]]
+key = "venerable-ostrich-nimble"
+no = 18
+ja = "かけあしダチョウのちょうろう"
+en = "Elder Dash Ostrich"
+about = "長い年月を部屋で過ごした、かけあしダチョウの長老じゃ。のんびり歩く姿もりっぱじゃのう。"
+hint = "かけあしダチョウのおおものが、もっと長生きするとこうなるぞ。"

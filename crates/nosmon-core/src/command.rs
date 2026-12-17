@@ -11,7 +11,9 @@ pub enum DoctorCommand {
     /// Name candidate, NFKC-normalised but otherwise as written.
     Name(String),
     Help,
-    Dex,
+    /// "ずかん" with the words after it, NFKC-normalised (see
+    /// [`crate::dex::dex_ask`]).
+    Dex(String),
     Stop,
     /// Close naming now instead of waiting for the deadline.
     Close,
@@ -76,7 +78,7 @@ pub fn parse_doctor(text: &str) -> DoctorCommand {
     } else if HELP.contains(&w) {
         DoctorCommand::Help
     } else if DEX.contains(&w) {
-        DoctorCommand::Dex
+        DoctorCommand::Dex(args.join(" "))
     } else if STOP.contains(&w) {
         DoctorCommand::Stop
     } else if CLOSE.contains(&w) {

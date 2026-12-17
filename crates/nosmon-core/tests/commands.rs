@@ -45,8 +45,9 @@ fn doctor_command_spellings() {
     assert_eq!(parse_doctor("name Ｐｏｃｈｉ"), D::Name("Pochi".into()));
     assert_eq!(parse_doctor("ヘルプ"), D::Help);
     assert_eq!(parse_doctor("!help"), D::Help);
-    assert_eq!(parse_doctor("ずかん"), D::Dex);
-    assert_eq!(parse_doctor("dex"), D::Dex);
+    assert_eq!(parse_doctor("ずかん"), D::Dex(String::new()));
+    assert_eq!(parse_doctor("ずかん ３"), D::Dex("3".into()));
+    assert_eq!(parse_doctor("dex"), D::Dex(String::new()));
     assert_eq!(parse_doctor("とめて"), D::Stop);
     assert_eq!(parse_doctor("STOP"), D::Stop);
     assert_eq!(parse_doctor("こんにちは"), D::Unknown("こんにちは".into()));
