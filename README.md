@@ -127,10 +127,11 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   (`crates/nosmon-core/data/plays.toml`); an unknown word plays a random one
   and the reply says so. Eating and snacks make the nosmon a little dirty,
   playing more (mud the most).
-- Replies to eating and playing end with a picture of the nosmon doing it
-  (512px PNG, NIP-92 `imeta` tag). Each look and action is uploaded once and
-  its URL reused; when the upload fails or takes too long the reply goes out
-  without it.
+- Replies to eating, playing and bathing end with a picture of the nosmon
+  doing it (512px PNG, NIP-92 `imeta` tag); the bath picture sits it in a
+  tub with foam in front. Eggs and the toilet have no picture. Each look
+  and action is uploaded once and its URL reused; when the upload fails or
+  takes too long the reply goes out without it.
 - Care needs no lively room, only the waiting times, so someone alone can
   raise a nosmon (how lively the room is still shapes growth). Replies are signed at least one second after the
   message they answer, so clients that sort by `created_at` show them below it.
