@@ -18,6 +18,8 @@ use super::Bot;
 use crate::blossom::BlobDescriptor;
 use crate::clock::wall_now;
 
+/// Queue of the doctor's replies with dex pictures (monster ids are hex).
+pub(crate) const DOCTOR_QUEUE: &str = "doctor";
 /// A reply waits at most this long for its picture's upload.
 pub const REPLY_PICTURE_WAIT: Duration = Duration::from_secs(15);
 /// Extra wait before a reply stops waiting for an upload thread that never
@@ -109,6 +111,20 @@ impl Bot {
             Some(a) => self.find_action_picture(id, a),
             None => PictureSource::Ready(None),
         };
+        self.reply_with_source(keys, id, room, event, text, source)
+    }
+
+    /// Queues a reply under `id` (a monster id, or [`DOCTOR_QUEUE`] for
+    /// the doctor's dex pictures) with the picture from `source`.
+    pub(crate) fn reply_with_source(
+        &mut self,
+        keys: &Keys,
+        id: &str,
+        room: &str,
+        event: &Event,
+        text: &str,
+        source: PictureSource,
+    ) -> Result<()> {
         let picture = match source {
             PictureSource::Ready(p) => PictureState::Done(p),
             PictureSource::Upload { key, png } => {
@@ -140,7 +156,12 @@ impl Bot {
         if on_its_way {
             return;
         }
-        let (blossom, keys) = (self.blossom.clone(), self.monster_keys(id));
+        let keys = if id == DOCTOR_QUEUE {
+            self.doctor.clone()
+        } else {
+            self.monster_keys(id)
+        };
+        let blossom = self.blossom.clone();
         let (tx, waker) = (
             self.picture_replies.done_tx.clone(),
             self.picture_replies.waker.clone(),
@@ -161,7 +182,11 @@ impl Bot {
     /// without their picture (on stop).
     pub(crate) fn publish_picture_replies(&mut self, all: bool) -> Result<()> {
         while let Ok((id, key, uploaded)) = self.picture_replies.done_rx.try_recv() {
-            let picture = self.uploaded_action_picture(&id, key.clone(), uploaded);
+            let picture = if id == DOCTOR_QUEUE {
+                self.uploaded_dex_picture(key.clone(), uploaded)
+            } else {
+                self.uploaded_action_picture(&id, key.clone(), uploaded)
+            };
             for r in self
                 .picture_replies
                 .queues

@@ -52,12 +52,14 @@ impl ActionUploadRetry {
 pub struct ActionPicture {
     pub url: String,
     pub sha256: String,
+    /// Side in pixels (square).
+    pub size: u32,
 }
 
 impl ActionPicture {
     /// NIP-92 media tag for the URL in the text.
     pub fn imeta(&self) -> Tag {
-        let dim = format!("dim {PICTURE_SIZE}x{PICTURE_SIZE}");
+        let dim = format!("dim {s}x{s}", s = self.size);
         Tag::custom(
             "imeta",
             [
@@ -156,6 +158,7 @@ impl Bot {
             return Ok(PictureSource::Ready(Some(ActionPicture {
                 url: url.clone(),
                 sha256: sha256.clone(),
+                size: PICTURE_SIZE,
             })));
         }
         if self.action_upload_retry.waiting(id, wall_now()) {
@@ -166,7 +169,11 @@ impl Bot {
         if let Some(url) = self.world.action_picture_by_sha(&sha256) {
             let url = url.to_owned();
             self.log_action_picture(id, key, &sha256, &url)?;
-            return Ok(PictureSource::Ready(Some(ActionPicture { url, sha256 })));
+            return Ok(PictureSource::Ready(Some(ActionPicture {
+                url,
+                sha256,
+                size: PICTURE_SIZE,
+            })));
         }
         Ok(PictureSource::Upload { key, png })
     }
@@ -188,6 +195,7 @@ impl Bot {
                 Some(ActionPicture {
                     url: desc.url,
                     sha256: desc.sha256,
+                    size: PICTURE_SIZE,
                 })
             }
             Err(e) => {

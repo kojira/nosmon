@@ -44,10 +44,7 @@ impl Bot {
                 let m = self.world.in_room(room).first().map(|e| e.monster.clone());
                 self.doctor_reply(room, event, &help_text(Lang::Ja, m.as_ref()))
             }
-            DoctorCommand::Dex(_) => {
-                let list: Vec<String> = self.world.dex.iter().cloned().collect();
-                self.doctor_reply(room, event, &texts::dex(&list))
-            }
+            DoctorCommand::Dex(words) => self.dex_command(room, event, &words),
             DoctorCommand::Stop => {
                 let creator = self.db.room_creator(room)?;
                 if creator.as_deref() == Some(author.as_str()) {

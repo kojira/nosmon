@@ -105,10 +105,34 @@ pub enum Entry {
         sha256: String,
         url: String,
     },
-    /// A species was seen for the first time (図鑑).
+    /// Uploaded dex picture (a page or one species), signed by the doctor.
+    /// `key` names the view and its contents; the same key reuses `url`.
+    DexPicture {
+        key: String,
+        sha256: String,
+        url: String,
+    },
+    /// A species was seen for the first time (図鑑). `monster` (the first one
+    /// to become it) and `room` (its home) are missing in older logs; replay
+    /// fills them from the state that follows.
     Dex {
         species: String,
         at: u64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        monster: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        room: Option<String>,
+    },
+    /// A monster became `species` (every time, not only the first). `room`
+    /// is its home; `carers` are everyone who had cared for it by then.
+    /// Older logs have none; replay infers them from state snapshots.
+    SpeciesReached {
+        monster: String,
+        room: String,
+        species: String,
+        at: u64,
+        #[serde(default)]
+        carers: Vec<String>,
     },
     /// A message id that goes into R (sent in the 10 minutes after the
     /// naming deadline).

@@ -39,7 +39,8 @@ pub fn render_action_png(m: &Monster, action: Action) -> Result<Vec<u8>> {
     Ok(render_png(&svg, PICTURE_SIZE)?)
 }
 
-fn monster_svg(m: &Monster) -> String {
+/// The creature SVG of the current look.
+pub fn monster_svg(m: &Monster) -> String {
     render_svg(
         &m.genome,
         m.stage,
@@ -50,3 +51,22 @@ fn monster_svg(m: &Monster) -> String {
         m.neck_hint,
     )
 }
+
+/// A plain creature of a dex species' form (for silhouettes and finds
+/// whose look is unknown): a fixed genome, normal type.
+pub fn sample_svg(form: nosmon_core::dex::SpeciesForm) -> String {
+    let genome = nosmon_art::Genome::from_seed(SAMPLE_SEED);
+    let stage = form.stage;
+    render_svg(
+        &genome,
+        stage,
+        form.build.unwrap_or(Build::Sturdy),
+        form.lineage,
+        nosmon_art::Types::single(nosmon_art::Element::Normal),
+        0,
+        false,
+    )
+}
+
+/// Genome of the sample creature.
+const SAMPLE_SEED: u64 = 3;

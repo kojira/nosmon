@@ -13,7 +13,6 @@ use nostr_sdk::prelude::{EventId, Nip19Event, RelayUrl, Tag, ToBech32};
 use super::action_picture::{with_picture, ActionPicture};
 use super::Bot;
 use crate::art::look_key;
-use crate::entry::Entry;
 
 impl Bot {
     /// Advances the game to "now". Call about once a minute.
@@ -159,13 +158,13 @@ impl Bot {
                 self.post_tagged(&keys, &room, &text, tags)?;
             }
         }
-        if m.stage != old.stage || m.build != old.build {
-            let species = species_key(&m);
-            if !self.world.dex.contains(&species) {
-                self.record(Entry::Dex { species, at: now })?;
-            }
-        }
+        let species = species_key(&m);
+        // checked before the state entry, which may infer the find
+        let first_find = !self.world.dex.contains(&species);
         self.save_and_publish(id, cause)?;
+        if species != species_key(&old) {
+            self.record_species(id, first_find, now)?;
+        }
         if look_key(&m) != old_look {
             self.publish_profile(id)?;
         }

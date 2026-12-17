@@ -117,6 +117,7 @@ impl Bot {
         let genome = Genome::from_seed_distinct(seed, &neighbours);
         let monster = Monster::new_egg(&id, &name, genome, room, now);
         let r_hex = hex::encode(r);
+        let first_find = !self.world.dex.contains("egg");
         self.record(Entry::Born {
             room: room.to_owned(),
             r: r_hex.clone(),
@@ -128,6 +129,7 @@ impl Bot {
         let npub = self.monster_keys(&id).public_key().to_bech32()?;
         self.doctor_post(room, &texts::born(&name, &npub, &picture))?;
         self.publish_profile(&id)?;
-        self.publish_state(&id)
+        self.publish_state(&id)?;
+        self.record_species(&id, first_find, now)
     }
 }

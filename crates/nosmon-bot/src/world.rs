@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use nosmon_core::monster::Monster;
 use nosmon_core::naming::NamingBook;
 
+use crate::dex_book::DexBook;
 use crate::entry::Entry;
 
 /// R is built from messages received in this window after the deadline.
@@ -77,13 +78,15 @@ pub struct World {
     pub seed_asks: BTreeMap<String, SeedAsk>,
     pub monsters: BTreeMap<String, MonsterEntry>,
     pub stopped: BTreeSet<String>,
-    pub dex: BTreeSet<String>,
+    pub dex: DexBook,
     /// Care times per room (for choosing a runaway destination).
     pub care_times: BTreeMap<String, Vec<u64>>,
     /// Game time of the last normal shutdown.
     pub stopped_at: Option<u64>,
     /// Eating, play and bath pictures: look key + action → (sha256 hex, url).
     pub action_pictures: BTreeMap<String, (String, String)>,
+    /// Dex pages and species pictures: key → (sha256 hex, url).
+    pub dex_pictures: BTreeMap<String, (String, String)>,
 }
 
 impl World {
@@ -167,6 +170,7 @@ impl World {
             Entry::Born { room, snap, .. } => {
                 self.seedings.remove(room);
                 if let Some(m) = snap.to_monster() {
+                    self.dex.infer(None, &m);
                     self.monsters.insert(
                         m.id.clone(),
                         MonsterEntry {
@@ -179,6 +183,7 @@ impl World {
             Entry::State { snap, .. } => {
                 if let (Some(m), Some(entry)) = (snap.to_monster(), self.monsters.get_mut(&snap.id))
                 {
+                    self.dex.infer(Some(&entry.monster), &m);
                     entry.monster = m;
                 }
             }
@@ -200,8 +205,8 @@ impl World {
             Entry::Stopped { room, .. } => {
                 self.stopped.insert(room.clone());
             }
-            Entry::Dex { species, .. } => {
-                self.dex.insert(species.clone());
+            Entry::Dex { .. } | Entry::SpeciesReached { .. } | Entry::DexPicture { .. } => {
+                self.apply_dex(e)
             }
             Entry::DrawMessage { room, id, at } => {
                 if let Some(s) = self.seedings.get_mut(room) {

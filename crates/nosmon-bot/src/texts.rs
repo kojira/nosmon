@@ -124,13 +124,6 @@ pub fn not_here(name: &str) -> String {
     format!("{name}はいまこの部屋にいないよ")
 }
 
-pub fn dex(species: &[String]) -> String {
-    if species.is_empty() {
-        return "図鑑はまだからっぽじゃ。研究はこれからじゃのう".into();
-    }
-    format!("わしの図鑑（{}種）：{}", species.len(), species.join(" / "))
-}
-
 pub fn pickup_counted(name: &str, have: usize, need: usize) -> String {
     format!("{name}をおむかえに来た人：{have}人／{need}人")
 }

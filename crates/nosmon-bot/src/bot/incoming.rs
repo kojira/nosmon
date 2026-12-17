@@ -59,7 +59,9 @@ impl Bot {
             Kind::ChannelCreation => {
                 self.db
                     .set_room_creator(&event.id.to_hex(), &event.pubkey.to_hex())?;
+                self.db.note_room_name(event)?;
             }
+            Kind::ChannelMetadata => self.db.note_room_name(event)?,
             Kind::ChannelMessage => self.handle_message(event)?,
             Kind::ZapReceipt => self.handle_zap_receipt(event)?,
             _ => {}
