@@ -3,6 +3,7 @@
 //! I/O to relays lives in `run`.
 
 mod accounts;
+mod action_picture;
 mod doctor;
 mod draw;
 mod incoming;
@@ -14,6 +15,7 @@ mod ticker;
 mod topics;
 mod zap_seed;
 
+pub use action_picture::{action_picture_key, care_action, ActionPicture, ACTION_PICTURE_BUDGET};
 pub use incoming::{channel_of, mentions};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -71,6 +73,9 @@ pub struct Bot {
     looks: HashMap<String, String>,
     /// Monster id → wall time before which no new upload is tried.
     upload_retry_at: HashMap<String, Timestamp>,
+    /// Monster id → wall time before which no eating or play picture upload
+    /// is tried (after a failure).
+    action_upload_retry_at: HashMap<String, Timestamp>,
     /// Game time the database was created (start of the bootstrap period).
     created_at: Timestamp,
     /// Monster id → game time of the last state event.
@@ -108,6 +113,7 @@ impl Bot {
             monster_by_pk: HashMap::new(),
             looks: HashMap::new(),
             upload_retry_at: HashMap::new(),
+            action_upload_retry_at: HashMap::new(),
             created_at,
             last_state_at: BTreeMap::new(),
             last_watch: None,

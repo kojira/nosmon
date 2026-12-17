@@ -82,6 +82,8 @@ pub struct World {
     pub care_times: BTreeMap<String, Vec<u64>>,
     /// Game time of the last normal shutdown.
     pub stopped_at: Option<u64>,
+    /// Eating and play pictures: look key + action → (sha256 hex, url).
+    pub action_pictures: BTreeMap<String, (String, String)>,
 }
 
 impl World {
@@ -189,6 +191,12 @@ impl World {
                     entry.picture = Some((sha256.clone(), url.clone()));
                 }
             }
+            Entry::ActionPicture {
+                key, sha256, url, ..
+            } => {
+                self.action_pictures
+                    .insert(key.clone(), (sha256.clone(), url.clone()));
+            }
             Entry::Stopped { room, .. } => {
                 self.stopped.insert(room.clone());
             }
@@ -249,6 +257,14 @@ impl World {
         self.care_times
             .get(room)
             .map_or(0, |v| v.iter().filter(|&&t| t >= since).count() as u32)
+    }
+
+    /// URL of an already uploaded action picture with this PNG hash.
+    pub fn action_picture_by_sha(&self, sha256: &str) -> Option<&str> {
+        self.action_pictures
+            .values()
+            .find(|(s, _)| s == sha256)
+            .map(|(_, u)| u.as_str())
     }
 
     /// Monsters currently located in `room` (residents and visitors).

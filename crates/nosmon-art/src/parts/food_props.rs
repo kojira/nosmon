@@ -96,6 +96,11 @@ fn food_pile(svg: &mut Svg, food: Food) {
                 svg.circle(x, y, r, "#ffd6ec", true);
             }
         }
+        Food::Rice => {
+            svg.path("M-26 2Q-26 -20 -12 -22Q2 -20 2 2Z", "#e8b35a");
+            svg.path("M-4 2L10 -30L26 2Z", "#ffffff");
+            svg.path("M4 2V-10H16V2Z", "#2f3a2f");
+        }
         Food::Unknown => {
             svg.path("M-24 2Q-20 -20 0 -22Q20 -20 24 2Z", "#d8c8f0");
             // A question mark drawn as strokes (no fonts at render time).

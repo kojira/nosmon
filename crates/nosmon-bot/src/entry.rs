@@ -97,6 +97,14 @@ pub enum Entry {
         sha256: String,
         url: String,
     },
+    /// Uploaded picture of a monster eating or playing. `key` is the look
+    /// key plus the action ("…|play:mud"); the same key reuses `url`.
+    ActionPicture {
+        monster: String,
+        key: String,
+        sha256: String,
+        url: String,
+    },
     /// A species was seen for the first time (図鑑).
     Dex {
         species: String,

@@ -5,7 +5,7 @@ use nosmon_art::{Lineage, Stage, Types};
 #[test]
 fn action_keys_round_trip_and_are_unique() {
     let all = all_actions();
-    assert_eq!(all.len(), 12 + 1 + 6);
+    assert_eq!(all.len(), 13 + 1 + 6);
     let mut keys: Vec<String> = all.iter().map(|a| a.key()).collect();
     for a in &all {
         assert_eq!(Action::from_key(&a.key()), Some(*a));

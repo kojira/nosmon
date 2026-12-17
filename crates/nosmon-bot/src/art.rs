@@ -1,7 +1,7 @@
 //! Renders a monster's current look to a 512px PNG with nosmon-art.
 
 use anyhow::Result;
-use nosmon_art::{render_png, render_svg, Build};
+use nosmon_art::{render_action_svg, render_png, render_svg, Action, Build};
 use nosmon_core::monster::Monster;
 
 pub const PICTURE_SIZE: u32 = 512;
@@ -28,7 +28,17 @@ fn warmth_bucket(m: &Monster) -> u8 {
 }
 
 pub fn render_monster_png(m: &Monster) -> Result<Vec<u8>> {
-    let svg = render_svg(
+    Ok(render_png(&monster_svg(m), PICTURE_SIZE)?)
+}
+
+/// The current look doing `action` (eating, playing), 512px.
+pub fn render_action_png(m: &Monster, action: Action) -> Result<Vec<u8>> {
+    let svg = render_action_svg(&monster_svg(m), action);
+    Ok(render_png(&svg, PICTURE_SIZE)?)
+}
+
+fn monster_svg(m: &Monster) -> String {
+    render_svg(
         &m.genome,
         m.stage,
         m.build.unwrap_or(Build::Sturdy),
@@ -36,6 +46,5 @@ pub fn render_monster_png(m: &Monster) -> Result<Vec<u8>> {
         m.types.types(),
         warmth_bucket(m),
         m.neck_hint,
-    );
-    Ok(render_png(&svg, PICTURE_SIZE)?)
+    )
 }

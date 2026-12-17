@@ -75,11 +75,24 @@ impl Bot {
         to: &Event,
         text: &str,
     ) -> Result<String> {
+        self.reply_tagged(keys, room, to, text, Vec::new())
+    }
+
+    /// Like [`Bot::reply_id`] with `extra` tags (a picture's imeta).
+    pub(crate) fn reply_tagged(
+        &mut self,
+        keys: &Keys,
+        room: &str,
+        to: &Event,
+        text: &str,
+        extra: Vec<Tag>,
+    ) -> Result<String> {
         let b = EventBuilder::new(Kind::ChannelMessage, text)
             .tag(Tag::custom("e", [room, "", "root"]))
             .tag(Tag::custom("e", [to.id.to_hex().as_str(), "", "reply"]))
             .tag(Tag::public_key(to.pubkey))
-            .tags(mention_tags(text, Some(&to.pubkey)));
+            .tags(mention_tags(text, Some(&to.pubkey)))
+            .tags(extra);
         let e = sign_at(b, keys, reply_time(to.created_at.as_secs(), wall_now()))?;
         let id = e.id.to_hex();
         self.push(e);

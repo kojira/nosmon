@@ -57,11 +57,25 @@ impl BlossomClient {
 
     /// Uploads a PNG signed by `keys`. `now` is wall time.
     pub fn upload_png(&self, keys: &Keys, png: &[u8], now: u64) -> Result<BlobDescriptor> {
+        self.upload_png_within(keys, png, now, None)
+    }
+
+    /// Like [`BlossomClient::upload_png`], giving up after `timeout` instead
+    /// of the client's 30 seconds when set.
+    pub fn upload_png_within(
+        &self,
+        keys: &Keys,
+        png: &[u8],
+        now: u64,
+        timeout: Option<Duration>,
+    ) -> Result<BlobDescriptor> {
         let hash = sha256_hex(png);
         let auth = upload_auth(keys, &hash, now)?;
-        let desc: BlobDescriptor = self
-            .agent
-            .put(format!("{}/upload", self.base))
+        let mut req = self.agent.put(format!("{}/upload", self.base));
+        if let Some(t) = timeout {
+            req = req.config().timeout_global(Some(t)).build();
+        }
+        let desc: BlobDescriptor = req
             .header("Authorization", &auth)
             .header("Content-Type", "image/png")
             .header("X-SHA-256", &hash)

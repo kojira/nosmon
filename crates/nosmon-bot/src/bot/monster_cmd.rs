@@ -10,6 +10,7 @@ use nosmon_core::text_events::{adult_chatter, help_text, status_text};
 use nosmon_core::voice;
 use nostr_sdk::prelude::Event;
 
+use super::action_picture::care_action;
 use super::Bot;
 use crate::clock::wall_now;
 use crate::entry::Entry;
@@ -123,7 +124,13 @@ impl Bot {
         if let Some(line) = voice::care_line(&m, kind, roll) {
             text = format!("{line}\n{text}");
         }
-        self.reply(&keys, room, event, &text)?;
+        let picture = care_action(&o).and_then(|a| self.action_picture(id, a));
+        let mut tags = Vec::new();
+        if let Some(p) = picture {
+            text = format!("{text}\n{}", p.url);
+            tags.push(p.imeta());
+        }
+        self.reply_tagged(&keys, room, event, &text, tags)?;
         self.save_and_publish(id, "care")
     }
 

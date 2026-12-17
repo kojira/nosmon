@@ -76,9 +76,24 @@ impl Kit {
     }
 
     pub fn with(scorer: Box<dyn TopicScorer + Send>) -> Kit {
+        let (blossom, uploads) = failing_blossom();
+        Kit::build(scorer, blossom, uploads)
+    }
+
+    /// A kit uploading to `blossom` (e.g. the mock from `mock_http`);
+    /// `uploads` then stays 0.
+    pub fn with_blossom(blossom: &str) -> Kit {
+        let uploads = Arc::new(AtomicUsize::new(0));
+        Kit::build(Box::new(KeywordScorer), blossom.to_owned(), uploads)
+    }
+
+    fn build(
+        scorer: Box<dyn TopicScorer + Send>,
+        blossom: String,
+        uploads: Arc<AtomicUsize>,
+    ) -> Kit {
         let dir = tempfile::tempdir().unwrap();
         let lab = hex::encode(Keys::generate().public_key().to_bytes());
-        let (blossom, uploads) = failing_blossom();
         let config = config(dir.path(), &lab, &blossom, "");
         let clock = Arc::new(ScaledClock::new(1.0));
         let db = Db::open(&config.db_path()).unwrap();
@@ -164,6 +179,27 @@ impl Kit {
 
     /// Mentions `to` with `cmd`; returns the texts posted in reply.
     pub fn tell(&mut self, who: &Keys, room: &str, to: &PublicKey, cmd: &str) -> Vec<String> {
+        let id = self.tell_event(who, room, to, cmd);
+        self.replies_to(&id)
+    }
+
+    /// Mentions `to` with `cmd`; returns the reply events.
+    pub fn tell_replies(
+        &mut self,
+        who: &Keys,
+        room: &str,
+        to: &PublicKey,
+        cmd: &str,
+    ) -> Vec<Event> {
+        let id = self.tell_event(who, room, to, cmd);
+        self.posts()
+            .into_iter()
+            .filter(|e| e.tags.iter().any(|t| t.as_slice().get(1) == Some(&id)))
+            .cloned()
+            .collect()
+    }
+
+    fn tell_event(&mut self, who: &Keys, room: &str, to: &PublicKey, cmd: &str) -> String {
         let text = format!("nostr:{} {cmd}", to.to_bech32().unwrap());
         let e = EventBuilder::new(Kind::ChannelMessage, text)
             .tag(Tag::custom("e", [room, "", "root"]))
@@ -172,7 +208,7 @@ impl Kit {
             .finalize(who)
             .unwrap();
         self.feed(&e);
-        self.replies_to(&e.id.to_hex())
+        e.id.to_hex()
     }
 
     pub fn replies_to(&self, id: &str) -> Vec<String> {

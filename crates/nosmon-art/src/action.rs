@@ -30,6 +30,8 @@ pub enum Food {
     Honey,
     Mushroom,
     Fluffy,
+    /// Rice balls and bread.
+    Rice,
     Unknown,
 }
 
@@ -44,7 +46,7 @@ pub enum PlayKind {
 }
 
 impl Food {
-    pub const ALL: [Food; 12] = [
+    pub const ALL: [Food; 13] = [
         Food::Plain,
         Food::Vegetable,
         Food::Fish,
@@ -56,6 +58,7 @@ impl Food {
         Food::Honey,
         Food::Mushroom,
         Food::Fluffy,
+        Food::Rice,
         Food::Unknown,
     ];
 
@@ -72,6 +75,7 @@ impl Food {
             Food::Honey => "honey",
             Food::Mushroom => "mushroom",
             Food::Fluffy => "fluffy",
+            Food::Rice => "rice",
             Food::Unknown => "unknown",
         }
     }
