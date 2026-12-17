@@ -47,9 +47,10 @@ fn rest_front(svg: &mut Svg, at: Place) {
     let f = at.fit;
     let (hx, hy) = at.p(f.cx, f.top);
     if let Some((fx, fy, fs)) = f.face {
-        let (x, y) = at.p(fx, fy - 6.0 * fs);
+        // Tall enough to hide the biggest eye and its lash line.
+        let (x, y) = at.p(fx, fy - 8.0 * fs);
         let w = 40.0 * fs * at.s;
-        let h = 13.0 * fs * at.s;
+        let h = 19.0 * fs * at.s;
         svg.raw(&format!(
             r##"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill="#7f8fd8" stroke="{OUTLINE}" stroke-width="3"/>"##,
             n(x - w),
