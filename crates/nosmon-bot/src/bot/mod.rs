@@ -16,8 +16,8 @@ mod topics;
 mod zap_seed;
 
 pub use action_picture::{
-    action_picture_key, care_action, status_action, with_picture, ActionPicture,
-    ACTION_PICTURE_BUDGET,
+    action_picture_key, care_action, status_action, with_picture, ActionPicture, ActionUploadRetry,
+    ACTION_PICTURE_BUDGET, ACTION_UPLOAD_RETRY_AFTER,
 };
 pub use incoming::{channel_of, mentions};
 
@@ -76,9 +76,8 @@ pub struct Bot {
     looks: HashMap<String, String>,
     /// Monster id → wall time before which no new upload is tried.
     upload_retry_at: HashMap<String, Timestamp>,
-    /// Monster id → wall time before which no eating, play or bath picture upload
-    /// is tried (after a failure).
-    action_upload_retry_at: HashMap<String, Timestamp>,
+    /// When an action picture upload may be tried again after a failure.
+    action_upload_retry: ActionUploadRetry,
     /// Game time the database was created (start of the bootstrap period).
     created_at: Timestamp,
     /// Monster id → game time of the last state event.
@@ -116,7 +115,7 @@ impl Bot {
             monster_by_pk: HashMap::new(),
             looks: HashMap::new(),
             upload_retry_at: HashMap::new(),
-            action_upload_retry_at: HashMap::new(),
+            action_upload_retry: ActionUploadRetry::default(),
             created_at,
             last_state_at: BTreeMap::new(),
             last_watch: None,
