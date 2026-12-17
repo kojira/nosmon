@@ -12,7 +12,7 @@ use nosmon_core::text_events::{adult_chatter, help_text, status_text};
 use nosmon_core::voice;
 use nostr_sdk::prelude::Event;
 
-use super::action_picture::{care_action, status_action, with_picture};
+use super::action_picture::{care_action, status_action};
 use super::Bot;
 use crate::clock::wall_now;
 use crate::entry::Entry;
@@ -33,7 +33,8 @@ impl Bot {
             return self.lab_pickup(id, room, event);
         }
         if m.current_room() != room {
-            return self.reply(&keys, room, event, &texts::not_here(&m.name));
+            let text = texts::not_here(&m.name);
+            return self.reply_maybe_pictured(&keys, id, room, event, &text, None);
         }
         let kind = match &cmd {
             MonsterCommand::Warm => Some(CareKind::Warm),
@@ -130,9 +131,7 @@ impl Bot {
         if let Some(line) = voice::care_line(&m, kind, roll) {
             text = format!("{line}\n{text}");
         }
-        let picture = care_action(&o).and_then(|a| self.action_picture(id, a));
-        let (text, tags) = with_picture(&text, picture);
-        self.reply_tagged(&keys, room, event, &text, tags)?;
+        self.reply_maybe_pictured(&keys, id, room, event, &text, care_action(&o))?;
         self.save_and_publish(id, "care")
     }
 

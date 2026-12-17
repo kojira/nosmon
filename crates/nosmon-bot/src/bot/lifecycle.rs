@@ -27,9 +27,10 @@ impl Bot {
         })
     }
 
-    /// Normal stop (SIGTERM / Ctrl-C): state of every monster, then the
-    /// stop time.
+    /// Normal stop (SIGTERM / Ctrl-C): replies still waiting for a picture
+    /// go out without it, then the state of every monster and the stop time.
     pub fn shutdown(&mut self) -> Result<()> {
+        self.publish_picture_replies(true)?;
         let now = self.now();
         let ids: Vec<String> = self.world.monsters.keys().cloned().collect();
         for id in ids {

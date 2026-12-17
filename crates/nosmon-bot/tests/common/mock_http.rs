@@ -61,6 +61,10 @@ pub struct BlossomStore {
     pub blobs: HashMap<String, Vec<u8>>,
     pub uploads: usize,
     pub uploaders: Vec<String>,
+    /// Upload requests received (counted before `delay`).
+    pub attempts: usize,
+    /// Each upload answers after this long.
+    pub delay: std::time::Duration,
 }
 
 pub type SharedStore = Arc<Mutex<BlossomStore>>;
@@ -98,6 +102,12 @@ async fn upload(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<Value>, StatusCode> {
+    let delay = {
+        let mut s = store.lock().unwrap();
+        s.attempts += 1;
+        s.delay
+    };
+    tokio::time::sleep(delay).await;
     let hash = hex::encode(Sha256::digest(&body));
     let who = check_auth(&headers, &hash)?;
     let mut s = store.lock().unwrap();

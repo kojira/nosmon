@@ -145,6 +145,8 @@ pub async fn serve(
         out_tx,
     };
     let mut notifications = net.client.notifications();
+    let (wake_tx, mut wake_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+    bot.lock().expect("bot lock").set_reply_waker(wake_tx);
     for room in bootstrap {
         net.introduce(&bot, &room, None);
     }
@@ -165,6 +167,8 @@ pub async fn serve(
                 }
             }
             Some(out) = out_rx.recv() => net.apply(&bot, out).await,
+            // a reply's picture upload finished: send what is ready
+            Some(()) = wake_rx.recv() => net.apply_result(&bot, call(&bot, |_| Ok(())).await).await,
             n = notifications.next() => {
                 let Some(n) = n else { break };
                 if let ClientNotification::Event { event, .. } = n {

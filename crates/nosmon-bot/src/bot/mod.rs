@@ -10,6 +10,7 @@ mod incoming;
 mod lab;
 mod lifecycle;
 mod monster_cmd;
+mod picture_replies;
 mod publish;
 mod ticker;
 mod topics;
@@ -20,6 +21,7 @@ pub use action_picture::{
     ACTION_PICTURE_BUDGET, ACTION_UPLOAD_RETRY_AFTER,
 };
 pub use incoming::{channel_of, mentions};
+pub use picture_replies::REPLY_PICTURE_WAIT;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
@@ -39,6 +41,7 @@ use crate::ratelimit::{CommandLimiter, OncePerMinute};
 use crate::secrets::Secrets;
 use crate::topic_queue::{TopicQueue, TOPIC_QUEUE_LEN};
 use crate::world::World;
+use picture_replies::PictureReplies;
 
 pub const ACCOUNT_MIN_AGE: u64 = 7 * DAY;
 
@@ -78,6 +81,8 @@ pub struct Bot {
     upload_retry_at: HashMap<String, Timestamp>,
     /// When an action picture upload may be tried again after a failure.
     action_upload_retry: ActionUploadRetry,
+    /// Replies waiting for their picture's upload.
+    picture_replies: PictureReplies,
     /// Game time the database was created (start of the bootstrap period).
     created_at: Timestamp,
     /// Monster id → game time of the last state event.
@@ -116,6 +121,7 @@ impl Bot {
             looks: HashMap::new(),
             upload_retry_at: HashMap::new(),
             action_upload_retry: ActionUploadRetry::default(),
+            picture_replies: PictureReplies::default(),
             created_at,
             last_state_at: BTreeMap::new(),
             last_watch: None,
@@ -138,6 +144,9 @@ impl Bot {
     pub fn drain(&mut self) -> Vec<Output> {
         if let Err(e) = self.drain_topics() {
             tracing::warn!("topic: {e:#}");
+        }
+        if let Err(e) = self.publish_picture_replies(false) {
+            tracing::warn!("picture reply: {e:#}");
         }
         self.refresh_watch();
         std::mem::take(&mut self.out)

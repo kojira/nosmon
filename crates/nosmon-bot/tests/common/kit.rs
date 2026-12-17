@@ -1,12 +1,12 @@
 //! Synchronous test kit: a `Bot` driven by direct calls (no relay), with a
-//! jumpable clock and a Blossom stub that refuses every upload and counts
-//! the attempts.
+//! jumpable clock and a Blossom stub that refuses and counts every upload.
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use nosmon_bot::bot::{Bot, Output};
 use nosmon_bot::clock::{wall_now, ScaledClock};
@@ -80,8 +80,7 @@ impl Kit {
         Kit::build(scorer, blossom, uploads)
     }
 
-    /// A kit uploading to `blossom` (e.g. the mock from `mock_http`);
-    /// `uploads` then stays 0.
+    /// A kit uploading to `blossom` (the mock from `mock_http`).
     pub fn with_blossom(blossom: &str) -> Kit {
         let uploads = Arc::new(AtomicUsize::new(0));
         Kit::build(Box::new(KeywordScorer), blossom.to_owned(), uploads)
@@ -145,10 +144,28 @@ impl Kit {
         k
     }
 
+    /// Handles `e` and waits until every reply has gone out.
     pub fn feed(&mut self, e: &Event) {
+        self.feed_now(e);
+        self.settle();
+    }
+
+    /// Handles `e`; replies waiting for a picture are not waited for.
+    pub fn feed_now(&mut self, e: &Event) {
         self.bot.handle_event(e).unwrap();
         let out = self.bot.drain();
         self.out.extend(out);
+    }
+
+    /// Drains until no reply waits for its picture.
+    pub fn settle(&mut self) {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while self.bot.picture_replies_pending() > 0 {
+            assert!(Instant::now() < deadline, "replies never settled");
+            std::thread::sleep(Duration::from_millis(20));
+            let out = self.bot.drain();
+            self.out.extend(out);
+        }
     }
 
     pub fn room(&mut self, owner: &Keys) -> String {
@@ -200,15 +217,20 @@ impl Kit {
     }
 
     fn tell_event(&mut self, who: &Keys, room: &str, to: &PublicKey, cmd: &str) -> String {
+        let e = Kit::mention(who, room, to, cmd);
+        self.feed(&e);
+        e.id.to_hex()
+    }
+
+    /// kind 42 in `room` mentioning `to` with `cmd`.
+    pub fn mention(who: &Keys, room: &str, to: &PublicKey, cmd: &str) -> Event {
         let text = format!("nostr:{} {cmd}", to.to_bech32().unwrap());
-        let e = EventBuilder::new(Kind::ChannelMessage, text)
+        EventBuilder::new(Kind::ChannelMessage, text)
             .tag(Tag::custom("e", [room, "", "root"]))
             .tag(Tag::public_key(*to))
             .tag(Tag::custom("nonce", [nonce()]))
             .finalize(who)
-            .unwrap();
-        self.feed(&e);
-        e.id.to_hex()
+            .unwrap()
     }
 
     pub fn replies_to(&self, id: &str) -> Vec<String> {
@@ -243,6 +265,7 @@ impl Kit {
         self.bot.tick().unwrap();
         let out = self.bot.drain();
         self.out.extend(out);
+        self.settle();
     }
 
     /// Seeds `room` (3 messages by an old owner), names it and draws: the

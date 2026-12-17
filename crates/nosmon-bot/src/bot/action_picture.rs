@@ -10,16 +10,18 @@ use anyhow::Result;
 use nosmon_art::{bar_step, Action, Stage, StatusBars};
 use nosmon_core::care::CareOutcome;
 use nosmon_core::monster::{CareKind, Monster};
-use nostr_sdk::prelude::{Event, Keys, Tag};
+use nostr_sdk::prelude::Tag;
 
 use super::Bot;
 use crate::art::{look_key, render_action_png, PICTURE_SIZE};
-use crate::blossom::sha256_hex;
+use crate::blossom::{sha256_hex, BlobDescriptor};
 use crate::clock::wall_now;
 use crate::entry::Entry;
 
-/// Rendering plus uploading may delay the reply by at most this much;
-/// past it the reply goes out without a picture.
+/// Rendering plus uploading may delay a post that cannot wait (the moves
+/// after a pickup or a send home) by at most this much; past it the post
+/// goes out without a picture. Replies wait in the background instead
+/// (see `picture_replies`).
 pub const ACTION_PICTURE_BUDGET: Duration = Duration::from_secs(2);
 /// After a failed action picture upload, no new try for this monster for
 /// this long (wall seconds). Shorter than the profile picture's wait.
@@ -106,78 +108,92 @@ pub fn action_picture_key(look: &str, action: Action) -> String {
     format!("{look}|{}", action.key())
 }
 
+/// Where the picture for a reply comes from.
+pub(crate) enum PictureSource {
+    /// Known now (cached, or the same PNG under another key), or not to be
+    /// had (unknown monster, upload failed a moment ago).
+    Ready(Option<ActionPicture>),
+    /// Rendered but not uploaded yet: `key` is the cache key.
+    Upload { key: String, png: Vec<u8> },
+}
+
 impl Bot {
-    /// Replies as monster `id` with the picture of it doing `action` (the
-    /// reply goes out without one when it cannot be had in time).
-    pub(crate) fn reply_pictured(
-        &mut self,
-        keys: &Keys,
-        id: &str,
-        room: &str,
-        event: &Event,
-        text: &str,
-        action: Action,
-    ) -> Result<()> {
-        let picture = self.action_picture(id, action);
-        let (text, tags) = with_picture(text, picture);
-        self.reply_tagged(keys, room, event, &text, tags)
-            .map(|_| ())
+    /// The picture of monster `id` (as it looks now) doing `action`, waiting
+    /// at most [`ACTION_PICTURE_BUDGET`] for an upload. `None` when it
+    /// cannot be had now. Used by posts that cannot wait (moves).
+    pub(crate) fn action_picture(&mut self, id: &str, action: Action) -> Option<ActionPicture> {
+        let start = Instant::now();
+        let (key, png) = match self.find_action_picture(id, action) {
+            PictureSource::Ready(p) => return p,
+            PictureSource::Upload { key, png } => (key, png),
+        };
+        let left = ACTION_PICTURE_BUDGET.checked_sub(start.elapsed())?;
+        let keys = self.monster_keys(id);
+        let uploaded = self
+            .blossom
+            .upload_png_within(&keys, &png, wall_now(), Some(left));
+        self.uploaded_action_picture(id, key, uploaded)
     }
 
-    /// The picture of monster `id` (as it looks now) doing `action`. Reuses
-    /// a logged URL for the same key or the same PNG; otherwise uploads once
-    /// within [`ACTION_PICTURE_BUDGET`]. `None` when it cannot be had now.
-    pub(crate) fn action_picture(&mut self, id: &str, action: Action) -> Option<ActionPicture> {
-        match self.try_action_picture(id, action) {
-            Ok(p) => p,
+    /// Looks up the picture of monster `id` doing `action`: a logged URL for
+    /// the same key or the same PNG, else the PNG to upload.
+    pub(crate) fn find_action_picture(&mut self, id: &str, action: Action) -> PictureSource {
+        match self.try_find_action_picture(id, action) {
+            Ok(s) => s,
             Err(e) => {
                 tracing::warn!(monster = id, "action picture: {e:#}");
-                None
+                PictureSource::Ready(None)
             }
         }
     }
 
-    fn try_action_picture(&mut self, id: &str, action: Action) -> Result<Option<ActionPicture>> {
+    fn try_find_action_picture(&mut self, id: &str, action: Action) -> Result<PictureSource> {
         let Some(entry) = self.world.monsters.get(id) else {
-            return Ok(None);
+            return Ok(PictureSource::Ready(None));
         };
         let key = action_picture_key(&look_key(&entry.monster), action);
         if let Some((sha256, url)) = self.world.action_pictures.get(&key) {
-            return Ok(Some(ActionPicture {
+            return Ok(PictureSource::Ready(Some(ActionPicture {
                 url: url.clone(),
                 sha256: sha256.clone(),
-            }));
+            })));
         }
         if self.action_upload_retry.waiting(id, wall_now()) {
-            return Ok(None);
+            return Ok(PictureSource::Ready(None));
         }
-        let start = Instant::now();
         let png = render_action_png(&entry.monster, action)?;
         let sha256 = sha256_hex(&png);
         if let Some(url) = self.world.action_picture_by_sha(&sha256) {
             let url = url.to_owned();
             self.log_action_picture(id, key, &sha256, &url)?;
-            return Ok(Some(ActionPicture { url, sha256 }));
+            return Ok(PictureSource::Ready(Some(ActionPicture { url, sha256 })));
         }
-        let Some(left) = ACTION_PICTURE_BUDGET.checked_sub(start.elapsed()) else {
-            return Ok(None);
-        };
-        let keys = self.monster_keys(id);
-        match self
-            .blossom
-            .upload_png_within(&keys, &png, wall_now(), Some(left))
-        {
+        Ok(PictureSource::Upload { key, png })
+    }
+
+    /// Logs a finished upload under `key`, or notes the failure (warn log,
+    /// no new try for [`ACTION_UPLOAD_RETRY_AFTER`]).
+    pub(crate) fn uploaded_action_picture(
+        &mut self,
+        id: &str,
+        key: String,
+        uploaded: Result<BlobDescriptor>,
+    ) -> Option<ActionPicture> {
+        match uploaded {
             Ok(desc) => {
-                self.log_action_picture(id, key, &desc.sha256, &desc.url)?;
-                Ok(Some(ActionPicture {
+                if let Err(e) = self.log_action_picture(id, key, &desc.sha256, &desc.url) {
+                    tracing::warn!(monster = id, "action picture: {e:#}");
+                    return None;
+                }
+                Some(ActionPicture {
                     url: desc.url,
                     sha256: desc.sha256,
-                }))
+                })
             }
             Err(e) => {
                 tracing::warn!(monster = id, "action picture upload failed: {e:#}");
                 self.action_upload_retry.failed(id, wall_now());
-                Ok(None)
+                None
             }
         }
     }
