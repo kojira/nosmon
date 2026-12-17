@@ -19,7 +19,7 @@ const USAGE: &str =
   --lineage ostrich renders adults/elders as the ostrich line and larvae
           with the ostrich hint
   parts   catalogue of eyes, brows, mouths and ears
-  actions eating (each food, snack) and each play for a few creatures";
+  actions eating (each food, snack), each play and the bath for a few creatures";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

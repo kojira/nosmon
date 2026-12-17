@@ -2,6 +2,7 @@
 //! using anchor points from [`anchors::Anchors`].
 
 pub mod anchors;
+pub mod bath_props;
 pub mod body;
 pub mod brows;
 pub mod cheeks;

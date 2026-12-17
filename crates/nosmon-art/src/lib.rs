@@ -21,4 +21,4 @@ pub use action::{render_action_svg, Action, Food, PlayKind};
 pub use genome::Genome;
 pub use model::{Build, Element, Lineage, Stage, Types};
 pub use png::render_png;
-pub use render::render_svg;
+pub use render::{body_fit, render_svg, BodyFit};
