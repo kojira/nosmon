@@ -15,7 +15,10 @@ mod ticker;
 mod topics;
 mod zap_seed;
 
-pub use action_picture::{action_picture_key, care_action, ActionPicture, ACTION_PICTURE_BUDGET};
+pub use action_picture::{
+    action_picture_key, care_action, status_action, with_picture, ActionPicture,
+    ACTION_PICTURE_BUDGET,
+};
 pub use incoming::{channel_of, mentions};
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};

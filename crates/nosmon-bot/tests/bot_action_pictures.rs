@@ -59,15 +59,16 @@ fn play_reply_carries_a_picture_that_is_uploaded_once() {
     let key = action_picture_key(&look, Action::Play(PlayKind::Mud));
     assert_eq!(k.bot.world.action_pictures[&key].1, pic);
 
-    // Eating has its own picture; the toilet has none.
+    // Eating and the toilet have their own pictures.
     k.advance(11 * MINUTE);
     let r = k.tell_replies(&who, &room, &mpk, "ごはん さかな");
     let fish = r[0].content.lines().last().unwrap().to_owned();
     assert!(fish.ends_with(".png") && fish != pic, "{}", r[0].content);
     k.advance(11 * MINUTE);
     let r = k.tell_replies(&who, &room, &mpk, "といれ");
-    assert!(imeta(&r[0]).is_none());
-    assert!(!r[0].content.contains(".png"));
+    let toilet = r[0].content.lines().last().unwrap().to_owned();
+    assert!(imeta(&r[0]).is_some());
+    assert!(toilet.ends_with(".png") && toilet != fish && toilet != pic);
 
     // The cache comes back from the log.
     let w = World::replay(&k.bot.db.entries().unwrap());
@@ -178,8 +179,9 @@ fn bath_reply_carries_a_picture_reused_for_the_same_look() {
     assert_eq!(k.bot.world.action_pictures[&key].1, pic);
 }
 
+/// An egg cannot bathe: the refusal shows it resting, not in a bath.
 #[test]
-fn bath_for_an_egg_has_no_picture() {
+fn bath_for_an_egg_shows_it_resting() {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let (url, store) = rt.block_on(start_blossom());
     let mut k = Kit::with_blossom(&url);
@@ -191,7 +193,10 @@ fn bath_for_an_egg_has_no_picture() {
     let who = k.old_user();
     let before = store.lock().unwrap().uploads;
     let r = k.tell_replies(&who, &room, &mpk, "おふろ");
-    assert!(r.iter().all(|e| imeta(e).is_none()));
-    assert!(k.bot.world.action_pictures.is_empty());
-    assert_eq!(store.lock().unwrap().uploads, before);
+    assert_eq!(r.len(), 1);
+    assert!(imeta(&r[0]).is_some());
+    let keys: Vec<&String> = k.bot.world.action_pictures.keys().collect();
+    assert_eq!(keys.len(), 1);
+    assert!(keys[0].ends_with("|rest"), "{keys:?}");
+    assert_eq!(store.lock().unwrap().uploads, before + 1);
 }

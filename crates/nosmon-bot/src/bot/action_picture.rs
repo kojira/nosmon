@@ -1,14 +1,15 @@
-//! Pictures of a monster eating, playing or bathing, attached to the care
-//! reply.
+//! Pictures attached to a monster's replies to commands: care (eating,
+//! playing, bathing, warming, toilet), refusals (resting), pickup and send
+//! home (outing), help and the status card.
 //! Each (look, action) is uploaded once and its URL reused from the log.
 
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use nosmon_art::Action;
+use nosmon_art::{bar_step, Action, Stage, StatusBars};
 use nosmon_core::care::CareOutcome;
-use nosmon_core::monster::CareKind;
-use nostr_sdk::prelude::Tag;
+use nosmon_core::monster::{CareKind, Monster};
+use nostr_sdk::prelude::{Event, Keys, Tag};
 
 use super::publish::UPLOAD_RETRY_AFTER;
 use super::Bot;
@@ -44,15 +45,36 @@ impl ActionPicture {
     }
 }
 
-/// What the care looks like: eating a food group, a snack, a play or a
-/// bath. Warming and toilet have no picture.
+/// What the care looks like: eating a food group, a snack, a play, a
+/// bath, warming the egg or the toilet.
 pub fn care_action(o: &CareOutcome) -> Option<Action> {
     match o.kind {
         CareKind::Feed => Action::from_key(&format!("feed:{}", o.food?)),
         CareKind::Snack => Some(Action::Snack),
         CareKind::Play => Action::from_key(&format!("play:{}", o.play?)),
         CareKind::Bath => Some(Action::Bath),
-        CareKind::Warm | CareKind::Toilet => None,
+        CareKind::Warm => Some(Action::Warm),
+        CareKind::Toilet => Some(Action::Toilet),
+    }
+}
+
+/// The status card for `m`: bars rounded to steps of 20 (an egg shows only
+/// its warmth).
+pub fn status_action(m: &Monster) -> Action {
+    let s = &m.status;
+    if m.stage == Stage::Egg {
+        return Action::Status(StatusBars::Egg(bar_step(s.warmth)));
+    }
+    Action::Status(StatusBars::Hatched(
+        [s.hunger, s.mood, s.clean, s.toilet, s.bond].map(bar_step),
+    ))
+}
+
+/// `text` with the picture's URL on its last line, and the imeta tag.
+pub fn with_picture(text: &str, picture: Option<ActionPicture>) -> (String, Vec<Tag>) {
+    match picture {
+        Some(p) => (format!("{text}\n{}", p.url), vec![p.imeta()]),
+        None => (text.to_owned(), Vec::new()),
     }
 }
 
@@ -62,6 +84,23 @@ pub fn action_picture_key(look: &str, action: Action) -> String {
 }
 
 impl Bot {
+    /// Replies as monster `id` with the picture of it doing `action` (the
+    /// reply goes out without one when it cannot be had in time).
+    pub(crate) fn reply_pictured(
+        &mut self,
+        keys: &Keys,
+        id: &str,
+        room: &str,
+        event: &Event,
+        text: &str,
+        action: Action,
+    ) -> Result<()> {
+        let picture = self.action_picture(id, action);
+        let (text, tags) = with_picture(text, picture);
+        self.reply_tagged(keys, room, event, &text, tags)
+            .map(|_| ())
+    }
+
     /// The picture of monster `id` (as it looks now) doing `action`. Reuses
     /// a logged URL for the same key or the same PNG; otherwise uploads once
     /// within [`ACTION_PICTURE_BUDGET`]. `None` when it cannot be had now.

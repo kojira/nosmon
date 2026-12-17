@@ -153,5 +153,6 @@ fn failed_upload_is_not_retried_for_30_minutes() {
     }
     let r = k.tell(&a, &room, &mpk, "あたためる");
     assert!(r[0].contains("あたためた"), "{r:?}");
-    assert_eq!(k.uploads.load(Ordering::SeqCst), tries, "no retry yet");
+    // Only the warming picture is tried, not the look picture again.
+    assert_eq!(k.uploads.load(Ordering::SeqCst), tries + 1, "no retry yet");
 }

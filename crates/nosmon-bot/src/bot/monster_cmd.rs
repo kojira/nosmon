@@ -1,6 +1,8 @@
 //! Commands addressed to a monster: care, status, pickup, sendhome.
+//! Every reply but "not in this room" carries a picture.
 
 use anyhow::Result;
+use nosmon_art::Action;
 use nosmon_core::care::{care, CareRequest};
 use nosmon_core::command::{parse_monster, MonsterCommand};
 use nosmon_core::monster::{CareKind, Location};
@@ -10,7 +12,7 @@ use nosmon_core::text_events::{adult_chatter, help_text, status_text};
 use nosmon_core::voice;
 use nostr_sdk::prelude::Event;
 
-use super::action_picture::care_action;
+use super::action_picture::{care_action, status_action, with_picture};
 use super::Bot;
 use crate::clock::wall_now;
 use crate::entry::Entry;
@@ -50,14 +52,18 @@ impl Bot {
             return self.do_care(id, room, event, kind, word.as_deref());
         }
         match cmd {
-            MonsterCommand::Status => self.reply(&keys, room, event, &status_text(Lang::Ja, &m)),
+            MonsterCommand::Status => {
+                let text = status_text(Lang::Ja, &m);
+                self.reply_pictured(&keys, id, room, event, &text, status_action(&m))
+            }
             MonsterCommand::Pickup => self.pickup(id, room, event),
             MonsterCommand::SendHome => self.send_home(id, room, event),
             _ => {
                 if !self.help_once.allow(&author, wall_now()) {
                     return Ok(());
                 }
-                self.reply(&keys, room, event, &help_text(Lang::Ja, Some(&m)))
+                let text = help_text(Lang::Ja, Some(&m));
+                self.reply_pictured(&keys, id, room, event, &text, Action::Help)
             }
         }
     }
@@ -98,7 +104,7 @@ impl Bot {
                     voice::rest_line(&m, roll),
                     refusal_text(Lang::Ja, &m.name, &r)
                 );
-                return self.reply(&keys, room, event, &text);
+                return self.reply_pictured(&keys, id, room, event, &text, Action::Rest);
             }
         };
         let v = |s: nosmon_core::stats::StatusView| {
@@ -125,11 +131,7 @@ impl Bot {
             text = format!("{line}\n{text}");
         }
         let picture = care_action(&o).and_then(|a| self.action_picture(id, a));
-        let mut tags = Vec::new();
-        if let Some(p) = picture {
-            text = format!("{text}\n{}", p.url);
-            tags.push(p.imeta());
-        }
+        let (text, tags) = with_picture(&text, picture);
         self.reply_tagged(&keys, room, event, &text, tags)?;
         self.save_and_publish(id, "care")
     }
@@ -141,22 +143,21 @@ impl Bot {
         let mut m = self.world.monsters[id].monster.clone();
         let home_speaker = self.spoke_recently(&m.home, &author, now, event);
         if !home_speaker {
-            return self.reply(&keys, room, event, &texts::pickup_refused());
+            let text = texts::pickup_refused();
+            return self.reply_pictured(&keys, id, room, event, &text, Action::Outing);
         }
         let events = runaway::pickup(&mut m, &author, true, now);
         if events.is_empty() {
             let have = m.runaway.pickups.len();
             self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
             self.save_and_publish(id, "pickup")?;
-            return self.reply(
-                &keys,
-                room,
-                event,
-                &texts::pickup_counted(&m.name, have, PICKUPS_NEEDED),
-            );
+            let text = texts::pickup_counted(&m.name, have, PICKUPS_NEEDED);
+            return self.reply_pictured(&keys, id, room, event, &text, Action::Outing);
         }
         let visited = room.to_owned();
-        self.commit_moves(id, m, &events, &visited)
+        let outing = self.action_picture(id, Action::Outing);
+        let extra = outing.map(|p| (visited.clone(), p));
+        self.commit_moves_pictured(id, m, &events, &visited, extra)
     }
 
     fn send_home(&mut self, id: &str, room: &str, event: &Event) -> Result<()> {
@@ -166,21 +167,20 @@ impl Bot {
         let mut m = self.world.monsters[id].monster.clone();
         let resident = self.spoke_recently(room, &author, now, event);
         if !resident || !matches!(m.location, Location::Visiting { .. }) {
-            return self.reply(&keys, room, event, &texts::send_home_refused());
+            let text = texts::send_home_refused();
+            return self.reply_pictured(&keys, id, room, event, &text, Action::Outing);
         }
         let events = runaway::send_home(&mut m, &author, true);
         if events.is_empty() {
             let have = m.runaway.send_homes.len();
             self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
             self.save_and_publish(id, "sendhome")?;
-            return self.reply(
-                &keys,
-                room,
-                event,
-                &texts::send_home_counted(&m.name, have, SEND_HOMES_NEEDED),
-            );
+            let text = texts::send_home_counted(&m.name, have, SEND_HOMES_NEEDED);
+            return self.reply_pictured(&keys, id, room, event, &text, Action::Outing);
         }
         let visited = room.to_owned();
-        self.commit_moves(id, m, &events, &visited)
+        let outing = self.action_picture(id, Action::Outing);
+        let extra = outing.map(|p| (visited.clone(), p));
+        self.commit_moves_pictured(id, m, &events, &visited, extra)
     }
 }

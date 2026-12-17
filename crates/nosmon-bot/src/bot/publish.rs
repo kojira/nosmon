@@ -106,9 +106,21 @@ impl Bot {
 
     /// kind 42 post in a room (announcements).
     pub(crate) fn post(&mut self, keys: &Keys, room: &str, text: &str) -> Result<()> {
+        self.post_tagged(keys, room, text, Vec::new())
+    }
+
+    /// Like [`Bot::post`] with `extra` tags (a picture's imeta).
+    pub(crate) fn post_tagged(
+        &mut self,
+        keys: &Keys,
+        room: &str,
+        text: &str,
+        extra: Vec<Tag>,
+    ) -> Result<()> {
         let b = EventBuilder::new(Kind::ChannelMessage, text)
             .tag(Tag::custom("e", [room, "", "root"]))
-            .tags(mention_tags(text, None));
+            .tags(mention_tags(text, None))
+            .tags(extra);
         let e = sign(b, keys)?;
         self.push(e);
         Ok(())

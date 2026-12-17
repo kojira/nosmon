@@ -8,8 +8,9 @@ use nosmon_core::runaway::{choose_destination, run_away, Destination};
 use nosmon_core::text::{species_key, Lang};
 use nosmon_core::text_events::{event_text, runaway_text, side_by_side_text};
 use nosmon_core::tick::{tick, TickContext, TickEvent};
-use nostr_sdk::prelude::{EventId, Nip19Event, RelayUrl, ToBech32};
+use nostr_sdk::prelude::{EventId, Nip19Event, RelayUrl, Tag, ToBech32};
 
+use super::action_picture::{with_picture, ActionPicture};
 use super::Bot;
 use crate::art::look_key;
 use crate::entry::Entry;
@@ -77,9 +78,23 @@ impl Bot {
     pub(crate) fn commit_moves(
         &mut self,
         id: &str,
+        m: Monster,
+        events: &[TickEvent],
+        cause: &str,
+    ) -> Result<()> {
+        self.commit_moves_pictured(id, m, events, cause, None)
+    }
+
+    /// Like [`Bot::commit_moves`]; `extra` is a picture for the first post
+    /// in its room (the outing after a pickup or a send home) when that post
+    /// does not already show the new look.
+    pub(crate) fn commit_moves_pictured(
+        &mut self,
+        id: &str,
         mut m: Monster,
         events: &[TickEvent],
         cause: &str,
+        extra: Option<(String, ActionPicture)>,
     ) -> Result<()> {
         let old = self.world.monsters[id].monster.clone();
         let old_look = look_key(&old);
@@ -118,11 +133,11 @@ impl Bot {
         }
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
         // a new look (hatching, growing up, colour) is shown with its picture
+        let mut shown = std::collections::BTreeSet::new();
         if look_key(&m) != old_look {
             let picture = self.ensure_picture(id)?;
             if !picture.is_empty() {
                 // once per room, on the first line posted there
-                let mut shown = std::collections::BTreeSet::new();
                 for p in posts.iter_mut() {
                     if shown.insert(p.0.clone()) {
                         p.1 = format!("{}\n{picture}", p.1);
@@ -130,10 +145,18 @@ impl Bot {
                 }
             }
         }
+        let mut tags: Vec<Vec<Tag>> = vec![Vec::new(); posts.len()];
+        if let Some((room, picture)) = extra.filter(|(r, _)| !shown.contains(r)) {
+            if let Some(i) = posts.iter().position(|p| p.0 == room) {
+                let (text, t) = with_picture(&posts[i].1, Some(picture));
+                posts[i].1 = text;
+                tags[i] = t;
+            }
+        }
         let keys = self.voice_keys(id);
-        for (room, text) in posts {
+        for ((room, text), tags) in posts.into_iter().zip(tags) {
             if !self.room_blocked(&room) {
-                self.post(&keys, &room, &text)?;
+                self.post_tagged(&keys, &room, &text, tags)?;
             }
         }
         if m.stage != old.stage || m.build != old.build {
