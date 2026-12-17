@@ -89,6 +89,25 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
   day and starts at most one seeding. The bot never holds funds; zaps go
   to `doctor_lud16`. Without the endpoint the bot refuses seeding (a
   warning is logged); `seed_zap_sats = 0` returns to the speech rule.
+- Dex (図鑑): 18 species in growth order (the egg, two larvae, and four
+  standard builds plus the ostrich line as adults, elders and venerable
+  elders); names, descriptions and hints are in
+  `crates/nosmon-core/data/dex.toml`. Say to the doctor:
+  - 「ずかん」: everyone's dex — progress (n/18), each found species with
+    the first monster to become it, its room name when known and the date,
+    and one hint for a species nobody has found yet.
+  - 「ずかん へや」 (`room`, `here`): species reached by monsters whose
+    home is this room.
+  - 「ずかん わたし」 (`me`, `mine`): species reached by monsters you had
+    cared for before they reached them.
+  - 「ずかん 3」 or 「ずかん ちからもち」: one species in detail (from
+    everyone's dex), with its picture or its silhouette.
+  Each list comes with a 768px page picture: one cell per species, found
+  ones showing the monster as it looked then, missing ones a silhouette
+  and "?". A page is uploaded (signed by the doctor) only when its
+  contents change; the reply waits for it up to 15 seconds. When a
+  species is found for the first time, the doctor says so in that room
+  right after the evolution post.
 - Moderation: 5 commands per person per minute (extra ones are ignored); the
   room creator can say 「とめて」 to the doctor to stop the bot in that room;
   rooms listed in `blocklist_file` are ignored.
