@@ -101,7 +101,7 @@ fn hatched(
 }
 
 /// Where a creature's body sits in its own 256 canvas, for pictures that
-/// put it into something (a bathtub).
+/// put it into something (a bathtub) or put things on it (a backpack).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BodyFit {
     /// Body centre x.
@@ -111,16 +111,40 @@ pub struct BodyFit {
     pub water_y: f32,
     /// Horizontal half-extent of the body.
     pub half_w: f32,
+    /// Top of the head (ears and ornaments may stick out a little above).
+    pub top: f32,
+    /// Torso centre y.
+    pub torso_y: f32,
+    /// Ground line y.
+    pub ground: f32,
+    /// Face centre and face scale; `None` for the egg.
+    pub face: Option<(f32, f32, f32)>,
 }
 
-/// [`BodyFit`] for the same inputs as [`render_svg`]. The egg gets the
-/// larva's fit (eggs are never drawn in a bath).
+/// [`BodyFit`] for the same inputs as [`render_svg`]. For the egg it is the
+/// shell (the egg has no mouth; `water_y` is its middle).
 pub fn body_fit(g: &Genome, stage: Stage, build: Build, lineage: Lineage, hint: bool) -> BodyFit {
+    if stage == Stage::Egg {
+        let (cx, cy, rx, ry) = egg::shell_geom(g.shell_shape);
+        return BodyFit {
+            cx,
+            water_y: cy,
+            half_w: rx,
+            top: cy - ry,
+            torso_y: cy,
+            ground: cy + ry,
+            face: None,
+        };
+    }
     let (a, _) = hatched(g, stage, build, lineage, hint);
     let under_mouth = a.face.1 + (mouth::MY + 26.0) * a.face_scale;
     BodyFit {
         cx: a.torso_c.0,
         water_y: a.torso_c.1.max(under_mouth),
         half_w: a.half_w,
+        top: a.head_c.1 - a.head_r.1,
+        torso_y: a.torso_c.1,
+        ground: a.ground,
+        face: Some((a.face.0, a.face.1, a.face_scale)),
     }
 }

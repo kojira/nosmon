@@ -1,9 +1,11 @@
-//! Pictures of a creature doing something: eating a food, playing or
-//! taking a bath.
+//! Pictures of a creature answering a command: eating, playing, bathing,
+//! warming (egg), the toilet, resting, going out, being puzzled and the
+//! status card.
 //! The creature SVG from [`crate::render_svg`] is shrunk into the canvas and
 //! props are drawn behind and in front of it.
 
-use crate::parts::{bath_props, food_props, play_props};
+pub use crate::action_kinds::{bar_step, Food, PlayKind, StatusBars};
+use crate::parts::{bath_props, care_props, food_props, play_props, status_card};
 use crate::render::{BodyFit, VIEW};
 use crate::svg::{n, Svg};
 
@@ -16,113 +18,53 @@ pub enum Action {
     Play(PlayKind),
     /// Sitting in a bathtub with foam in front.
     Bath,
-}
-
-/// Food groups drawn on the bowl (the game's foods.toml groups plus plain
-/// rice and an unknown food).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Food {
-    Plain,
-    Vegetable,
-    Fish,
-    Spicy,
-    Battery,
-    Stone,
-    Bug,
-    Ice,
-    Honey,
-    Mushroom,
-    Fluffy,
-    /// Rice balls and bread.
-    Rice,
-    Unknown,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PlayKind {
-    Chase,
-    Ball,
-    Mud,
-    Water,
-    Hide,
-    Kite,
-}
-
-impl Food {
-    pub const ALL: [Food; 13] = [
-        Food::Plain,
-        Food::Vegetable,
-        Food::Fish,
-        Food::Spicy,
-        Food::Battery,
-        Food::Stone,
-        Food::Bug,
-        Food::Ice,
-        Food::Honey,
-        Food::Mushroom,
-        Food::Fluffy,
-        Food::Rice,
-        Food::Unknown,
-    ];
-
-    pub fn key(self) -> &'static str {
-        match self {
-            Food::Plain => "plain",
-            Food::Vegetable => "vegetable",
-            Food::Fish => "fish",
-            Food::Spicy => "spicy",
-            Food::Battery => "battery",
-            Food::Stone => "stone",
-            Food::Bug => "bug",
-            Food::Ice => "ice",
-            Food::Honey => "honey",
-            Food::Mushroom => "mushroom",
-            Food::Fluffy => "fluffy",
-            Food::Rice => "rice",
-            Food::Unknown => "unknown",
-        }
-    }
-}
-
-impl PlayKind {
-    pub const ALL: [PlayKind; 6] = [
-        PlayKind::Chase,
-        PlayKind::Ball,
-        PlayKind::Mud,
-        PlayKind::Water,
-        PlayKind::Hide,
-        PlayKind::Kite,
-    ];
-
-    pub fn key(self) -> &'static str {
-        match self {
-            PlayKind::Chase => "chase",
-            PlayKind::Ball => "ball",
-            PlayKind::Mud => "mud",
-            PlayKind::Water => "water",
-            PlayKind::Hide => "hide",
-            PlayKind::Kite => "kite",
-        }
-    }
+    /// An egg under a blanket with a hot-water bottle and hearts.
+    Warm,
+    /// Next to a potty, refreshed, with sparkles.
+    Toilet,
+    /// Napping on a cushion with a sleep mask and "zzz" (any refused care).
+    Rest,
+    /// Wearing a backpack by a house door (pickup and send home).
+    Outing,
+    /// Waving with question marks (help and unknown words).
+    Help,
+    /// A card: the creature, a plain name plate and the status bars.
+    Status(StatusBars),
 }
 
 impl Action {
-    /// "feed:fish", "snack", "play:mud", "bath".
+    /// Actions without a parameter, with their keys.
+    const PLAIN: [(&'static str, Action); 7] = [
+        ("snack", Action::Snack),
+        ("bath", Action::Bath),
+        ("warm", Action::Warm),
+        ("toilet", Action::Toilet),
+        ("rest", Action::Rest),
+        ("outing", Action::Outing),
+        ("help", Action::Help),
+    ];
+
+    /// "feed:fish", "snack", "play:mud", "bath", "status:80-60-100-20-40".
     pub fn key(self) -> String {
         match self {
             Action::Feed(f) => format!("feed:{}", f.key()),
-            Action::Snack => "snack".to_owned(),
             Action::Play(p) => format!("play:{}", p.key()),
-            Action::Bath => "bath".to_owned(),
+            Action::Status(b) => format!("status:{}", b.key()),
+            plain => Self::PLAIN
+                .iter()
+                .find(|(_, a)| *a == plain)
+                .map(|(k, _)| (*k).to_owned())
+                .expect("every plain action has a key"),
         }
     }
 
     /// Inverse of [`Action::key`]; `None` for an unknown key.
     pub fn from_key(key: &str) -> Option<Action> {
-        match key {
-            "snack" => return Some(Action::Snack),
-            "bath" => return Some(Action::Bath),
-            _ => {}
+        if let Some((_, a)) = Self::PLAIN.iter().find(|(k, _)| *k == key) {
+            return Some(*a);
+        }
+        if let Some(b) = key.strip_prefix("status:") {
+            return StatusBars::from_key(b).map(Action::Status);
         }
         if let Some(f) = key.strip_prefix("feed:") {
             return Food::ALL
@@ -142,6 +84,10 @@ impl Action {
 fn placement(action: Action, fit: BodyFit) -> (f32, f32, f32) {
     match action {
         Action::Bath => bath_props::placement(fit),
+        Action::Warm | Action::Toilet | Action::Rest | Action::Outing | Action::Help => {
+            care_props::placement(action, fit)
+        }
+        Action::Status(_) => status_card::placement(fit),
         Action::Play(PlayKind::Chase) => (72.0, 58.0, 0.72),
         Action::Play(PlayKind::Kite) => (0.0, 74.0, 0.68),
         Action::Play(PlayKind::Hide) => (36.0, 58.0, 0.72),
@@ -165,12 +111,15 @@ pub fn render_action_svg(creature_svg: &str, fit: BodyFit, action: Action) -> St
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v} {v}" width="{v}" height="{v}">"#,
         v = n(VIEW)
     ));
+    let (x, y, s) = placement(action, fit);
+    let at = care_props::Place { x, y, s, fit };
     match action {
         Action::Play(p) => play_props::back(&mut svg, p),
         Action::Bath => bath_props::back(&mut svg),
+        Action::Status(b) => status_card::back(&mut svg, b),
         Action::Feed(_) | Action::Snack => {}
+        _ => care_props::back(&mut svg, action, at),
     }
-    let (x, y, s) = placement(action, fit);
     if action == Action::Bath {
         bath_props::open_clip(&mut svg);
     }
@@ -185,6 +134,8 @@ pub fn render_action_svg(creature_svg: &str, fit: BodyFit, action: Action) -> St
         Action::Snack => food_props::snack(&mut svg),
         Action::Play(p) => play_props::front(&mut svg, p),
         Action::Bath => bath_props::front(&mut svg),
+        Action::Status(b) => status_card::front(&mut svg, b),
+        _ => care_props::front(&mut svg, action, at),
     }
     svg.raw("</svg>");
     svg.buf

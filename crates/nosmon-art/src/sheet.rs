@@ -16,6 +16,7 @@ pub enum Mode {
     Types,
     Parts,
     Actions,
+    Commands,
 }
 
 impl Mode {
@@ -26,6 +27,7 @@ impl Mode {
             "types" => Some(Mode::Types),
             "parts" => Some(Mode::Parts),
             "actions" => Some(Mode::Actions),
+            "commands" => Some(Mode::Commands),
             _ => None,
         }
     }
@@ -163,6 +165,7 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
         }
         Mode::Parts => (parts(a.seed), 14),
         Mode::Actions => crate::sheet_actions::build(a.seed),
+        Mode::Commands => crate::sheet_actions::build_commands(a.seed),
     }
 }
 

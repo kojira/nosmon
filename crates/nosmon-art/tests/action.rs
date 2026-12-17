@@ -16,7 +16,8 @@ fn action_keys_round_trip_and_are_unique() {
     assert_eq!(keys.len(), all.len());
     assert_eq!(Action::from_key("feed:cake"), None);
     assert_eq!(Action::from_key("bath"), Some(Action::Bath));
-    assert_eq!(Action::from_key("toilet"), None);
+    assert_eq!(Action::from_key("toilet"), Some(Action::Toilet));
+    assert_eq!(Action::from_key("nap"), None);
 }
 
 #[test]

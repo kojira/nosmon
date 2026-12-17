@@ -1,14 +1,14 @@
 //! Contact-sheet generator for checking the art direction.
 //!
 //! cargo run -p nosmon-art --release --bin sheet -- --seed 1 --stage adult --count 100 --out sheet.png
-//! Modes: random (default), stages, types, parts, actions.
+//! Modes: random (default), stages, types, parts, actions, commands.
 
 use std::process::ExitCode;
 
 use nosmon_art::sheet::{self, SheetArgs};
 
 const USAGE: &str =
-    "usage: sheet [--mode random|stages|types|parts|actions] [--seed N] [--stage egg|larva|adult|elder]
+    "usage: sheet [--mode random|stages|types|parts|actions|commands] [--seed N] [--stage egg|larva|adult|elder]
              [--type ELEMENT] [--build sturdy|nimble|clever|sulky] [--lineage standard|ostrich]
              [--count N] [--cols N]
              [--cell PX] --out FILE.png
@@ -19,7 +19,8 @@ const USAGE: &str =
   --lineage ostrich renders adults/elders as the ostrich line and larvae
           with the ostrich hint
   parts   catalogue of eyes, brows, mouths and ears
-  actions eating (each food, snack), each play and the bath for a few creatures";
+  actions eating (each food, snack), each play and the bath for a few creatures
+  commands warming, toilet, rest, outing, help and status cards";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
