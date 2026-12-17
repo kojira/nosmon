@@ -7,6 +7,7 @@ mod variants;
 
 pub mod action;
 mod action_kinds;
+pub mod dex_page;
 pub mod doctor;
 pub mod genome;
 pub mod model;
@@ -19,6 +20,7 @@ pub mod sheet_actions;
 pub mod tile;
 
 pub use action::{bar_step, render_action_svg, Action, Food, PlayKind, StatusBars};
+pub use dex_page::{render_dex_card_png, render_dex_page_png, DexCell, DEX_PAGE};
 pub use genome::Genome;
 pub use model::{Build, Element, Lineage, Stage, Types};
 pub use png::render_png;
