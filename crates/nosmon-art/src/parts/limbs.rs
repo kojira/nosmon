@@ -52,16 +52,17 @@ pub fn draw_arms(svg: &mut Svg, arms: Arms, a: &Anchors, pal: &Palette) {
         }
         Arms::Flippers => svg.path("M-6 -8Q30 -4 34 20Q18 20 -4 10Z", &dark),
         Arms::Claws => {
+            // A round paw with three soft toe beans (no sharp claws).
             svg.path("M-6 -8Q18 -8 20 8Q20 18 -4 12Z", &body);
-            for (x, y) in [(14.0, 14.0), (19.0, 10.0), (22.0, 4.0)] {
-                svg.path(&format!("M{} {}l6 4l-7 1Z", n(x), n(y)), CLAW);
+            for (x, y) in [(12.0, 11.0), (16.0, 7.0), (17.0, 1.0)] {
+                svg.circle(x, y, 2.2, CLAW, false);
             }
         }
         Arms::RoboArm => {
-            svg.path("M-6 -6H18V6H-6Z", ROBO);
-            svg.circle(20.0, 0.0, 6.0, "#7d8a96", true);
-            svg.path("M22 4L32 14L26 18L20 10Z", ROBO);
-            svg.path("M26 0L36 4L34 10L24 6Z", ROBO);
+            // A short metal arm ending in a round mitten (no pincers).
+            svg.path("M-6 -5H14V5H-6Z", ROBO);
+            svg.circle(22.0, 2.0, 9.0, ROBO, true);
+            svg.circle(22.0, 2.0, 2.5, "#7d8a96", false);
         }
     });
 }
