@@ -3,7 +3,7 @@
 use crate::creature::{self, Frame};
 use crate::genome::Genome;
 use crate::model::{Build, Lineage, Stage, Types};
-use crate::palette::palette;
+use crate::palette::{palette, OUTLINE};
 use crate::parts::anchors::Anchors;
 use crate::parts::ornament_plan::plan;
 use crate::parts::types::{self as ornaments, Layer};
@@ -62,7 +62,8 @@ pub fn render_svg(
         }
     }
     svg.raw("</svg>");
-    svg.buf
+    // Every line of this creature, ornaments included, takes its own ink.
+    svg.buf.replace(OUTLINE, &pal.ink.hex())
 }
 
 fn ground_shadow(svg: &mut Svg, cx: f32, y: f32, rx: f32) {
