@@ -64,6 +64,19 @@ the secondary keeps one place, and each stage has a cap (egg 2, others 3).
 - Monster state is published as addressable kind 30831 (`d` = monster id) on
   change and hourly; profiles are kind 0 with `bot: true`. Pictures (512px
   PNG) are uploaded to Blossom signed by the monster key, only when changed.
+- Portraits (optional): with `NOSMON_PORTRAIT_CMD` set to the codex CLI
+  (for example `~/.local/share/mise/installs/node/latest/bin/codex`), each
+  hatching, growing up and becoming an elder makes one generated portrait of
+  that stage from the drawing (`codex exec … -i in.png`, stdin closed, 10
+  minutes at most, one at a time; a failure waits 30 minutes, 3 failures
+  give up). Monsters without one get theirs one by one after start, without
+  a post. Pictures (profile, care, status card, dex) then show the portrait
+  with the props around it; until then, or without the variable, the
+  drawing is used. `NOSMON_PORTRAIT_MODEL` sets `-m`,
+  `NOSMON_PORTRAIT_DIR` the parent of the work folders (default: temp),
+  `NOSMON_PORTRAIT_SANDBOX` codex's `--sandbox` (default `workspace-write`).
+  Portraits are logged and kept in `data_dir/portraits/<sha256>.png`;
+  missing files are downloaded again from their Blossom URL at start.
 - Times are receipt times. There is no account-age rule: anyone may seed,
   name, warm or vote, as long as the speech rules below hold. Messages whose
   `created_at` is more than 10 minutes off the receipt time count for
