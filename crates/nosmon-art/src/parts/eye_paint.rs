@@ -7,17 +7,17 @@ use crate::svg::{n, Svg};
 
 pub const W: &str = "#ffffff";
 /// Rim around the iris: a deeper shade of the outline brown.
-const RIM: &str = "#4a3029";
+const RIM: &str = "#5a3426";
 /// Every cute eye is drawn this much larger than its kind's base size.
-const GROW: f32 = 1.42;
+const GROW: f32 = 1.34;
 /// Id of the iris gradient written by [`iris_defs`].
 const IRIS: &str = "eyeIris";
 
-/// Iris colours (top, bottom): a deep brown on top that warms toward a
-/// darkened body colour at the bottom.
+/// Iris colours (top, bottom): a deep warm brown on top that lightens toward
+/// a reddish brown with a hint of the body colour at the bottom.
 pub fn iris_colors(pal: &Palette) -> (Rgb, Rgb) {
-    let top = pal.body.darken(0.75).mix(Rgb::from_hex(0x3a2228), 0.6);
-    let bottom = pal.body.darken(0.3).mix(Rgb::from_hex(0xa0606a), 0.4);
+    let top = pal.body.darken(0.7).mix(Rgb::from_hex(0x4a2a1e), 0.75);
+    let bottom = pal.body.darken(0.3).mix(Rgb::from_hex(0xb0705a), 0.6);
     (top, bottom)
 }
 

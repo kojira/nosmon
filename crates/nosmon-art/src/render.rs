@@ -5,6 +5,7 @@ use crate::genome::Genome;
 use crate::model::{Build, Lineage, Stage, Types};
 use crate::palette::{palette, OUTLINE};
 use crate::parts::anchors::Anchors;
+use crate::parts::face::{FACE_DROP, FACE_GROW};
 use crate::parts::ornament_plan::plan;
 use crate::parts::types::{self as ornaments, Layer};
 use crate::parts::{body, egg, mouth, ostrich};
@@ -140,7 +141,7 @@ pub fn body_fit(g: &Genome, stage: Stage, build: Build, lineage: Lineage, hint: 
         };
     }
     let (a, _) = hatched(g, stage, build, lineage, hint);
-    let under_mouth = a.face.1 + (mouth::MY + 26.0) * a.face_scale;
+    let under_mouth = a.face.1 + (FACE_DROP + (mouth::MY + 26.0) * FACE_GROW) * a.face_scale;
     BodyFit {
         cx: a.torso_c.0,
         water_y: a.torso_c.1.max(under_mouth),

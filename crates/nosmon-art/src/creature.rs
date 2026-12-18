@@ -159,7 +159,7 @@ fn shade(svg: &mut Svg, a: &Anchors, pal: &Palette, i: usize) {
     if i == 0 {
         svg.raw(&format!(
             concat!(
-                r##"<defs><linearGradient id="bodyWash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.12"/></linearGradient>"##,
+                r##"<defs><linearGradient id="bodyWash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.12"/></linearGradient>"##,
                 r#"<linearGradient id="bodyLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.5"/></linearGradient>"#,
                 r##"<radialGradient id="bodyGloss"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.4"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>"##
             ),
