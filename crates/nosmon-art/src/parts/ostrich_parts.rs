@@ -2,7 +2,7 @@
 //! plume tail and the elder's white neck ruff.
 
 use crate::genome::{LegThickness, Plumage};
-use crate::palette::{Palette, Rgb};
+use crate::palette::{Palette, Rgb, OUTLINE, STROKE};
 use crate::parts::anchors::Anchors;
 use crate::parts::ostrich::scallop_d;
 use crate::svg::{n, Svg};
@@ -60,7 +60,7 @@ pub fn legs(svg: &mut Svg, t: LegThickness, a: &Anchors, pal: &Palette) {
             d = n(fx - s * 3.0),
             e = n(fx - s * 7.0)
         );
-        svg.line(&toes, shin + 6.0);
+        svg.line_c(&toes, shin + 1.0 + STROKE, OUTLINE);
         svg.line_c(&toes, shin + 1.0, &skin);
         svg.ellipse(knee.0, knee.1, shin + 2.0, shin + 2.5, &skin, true);
         // Feathered thigh tucked under the torso.

@@ -2,6 +2,7 @@
 //! by `action::placement`. `back` is drawn before the creature, `front` after.
 
 use crate::action::PlayKind;
+use crate::palette::OUTLINE;
 use crate::svg::Svg;
 
 const MUD: &str = "#8a5a3a";
@@ -37,10 +38,10 @@ pub fn back(svg: &mut Svg, kind: PlayKind) {
             }
         }
         PlayKind::Kite => {
-            svg.line_c("M150 160Q196 120 200 64", 2.5, "#3b2f3a");
+            svg.line_c("M150 160Q196 120 200 64", 2.5, OUTLINE);
             svg.path("M200 20L232 56L200 92L172 56Z", "#ff7a5c");
             svg.line_c("M200 20V92M172 56H232", 2.5, "#ffd0a0");
-            svg.line_c("M200 92Q190 108 204 120Q214 132 200 144", 3.0, "#3b2f3a");
+            svg.line_c("M200 92Q190 108 204 120Q214 132 200 144", 3.0, OUTLINE);
             for (x, y) in [(196.0, 108.0), (206.0, 128.0)] {
                 svg.path(&format!("M{x} {y}l-8 -4v8Z"), "#ffd23a");
             }

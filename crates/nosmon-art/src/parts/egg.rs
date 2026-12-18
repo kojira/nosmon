@@ -56,7 +56,7 @@ pub fn draw(svg: &mut Svg, shape: ShellShape, pattern: ShellPattern, pal: &Palet
         "#00000014",
     );
     svg.raw("</g>");
-    svg.line(&d, crate::palette::STROKE);
+    svg.line_c(&d, crate::palette::STROKE, OUTLINE);
     // Highlight.
     svg.fill(
         &crate::svg::ellipse_d(cx - rx * 0.42, cy - ry * 0.45, rx * 0.14, ry * 0.2),
@@ -171,5 +171,5 @@ fn cracks(svg: &mut Svg, cx: f32, cy: f32, rx: f32, ry: f32, warmth: u8) {
         let yy = if k % 2 == 0 { y } else { y - 9.0 };
         d.push_str(&format!("L{} {}", n(x), n(yy)));
     }
-    svg.line_c(&d, 4.0, OUTLINE);
+    svg.line_c(&d, 3.0, OUTLINE);
 }

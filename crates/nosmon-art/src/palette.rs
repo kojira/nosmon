@@ -4,10 +4,14 @@ use crate::color_sets::{color_set_index, COLOR_SETS};
 use crate::genome::{Genome, Lightness};
 use crate::model::Stage;
 
-/// Single outline colour shared by every part (thick, uniform line art).
-pub const OUTLINE: &str = "#3b2f3a";
+/// Single outline colour shared by every part: a soft warm brown.
+pub const OUTLINE: &str = "#7a5548";
 /// Outline width in the 256x256 viewBox.
-pub const STROKE: f32 = 5.0;
+pub const STROKE: f32 = 3.25;
+/// Detail line widths at call sites (brows, mouths, lashes, ornament
+/// details) are written against a 5-unit outline; [`crate::svg::Svg::line`]
+/// scales them by this factor so they stay in proportion to [`STROKE`].
+pub const DETAIL_SCALE: f32 = STROKE / 5.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rgb {

@@ -2,6 +2,7 @@
 //! right of a creature placed by `action::placement`.
 
 use crate::action::Food;
+use crate::palette::OUTLINE;
 use crate::parts::shapes::{bolt_d, heart_d, star_d};
 use crate::svg::{n, Svg};
 
@@ -41,7 +42,7 @@ fn food_pile(svg: &mut Svg, food: Food) {
         Food::Fish => {
             svg.path("M-26 -10Q-6 -28 14 -10Q-6 8 -26 -10Z", "#7fb6e8");
             svg.path("M12 -10L28 -22L26 2Z", "#7fb6e8");
-            svg.circle(-16.0, -12.0, 2.5, "#3b2f3a", false);
+            svg.circle(-16.0, -12.0, 2.5, OUTLINE, false);
         }
         Food::Spicy => {
             svg.path("M-26 2Q-22 -16 0 -18Q22 -16 26 2Z", "#d9862a");
@@ -66,7 +67,7 @@ fn food_pile(svg: &mut Svg, food: Food) {
         Food::Bug => {
             svg.ellipse(0.0, -10.0, 14.0, 10.0, "#6c9a3a", true);
             svg.line("M0 -20V0", 2.5);
-            svg.circle(-14.0, -14.0, 6.0, "#3b2f3a", false);
+            svg.circle(-14.0, -14.0, 6.0, OUTLINE, false);
             svg.line("M-18 -18L-24 -26M-12 -20L-14 -28", 2.0);
         }
         Food::Ice => {

@@ -23,14 +23,14 @@ pub fn placement(fit: BodyFit) -> (f32, f32, f32) {
 pub fn back(svg: &mut Svg, _bars: StatusBars) {
     svg.raw(r##"<rect x="0" y="0" width="256" height="256" fill="#fff4dc"/>"##);
     svg.raw(&format!(
-        r##"<rect x="8" y="8" width="240" height="240" rx="18" fill="#fffaf0" stroke="{OUTLINE}" stroke-width="5"/>"##
+        r##"<rect x="8" y="8" width="240" height="240" rx="18" fill="#fffaf0" stroke="{OUTLINE}" stroke-width="3.5"/>"##
     ));
     svg.raw(r##"<rect x="18" y="58" width="126" height="180" rx="12" fill="#eef6ea"/>"##);
     // Name plate with ribbon tails.
     svg.path("M44 30L28 44L44 50Z", "#e46d6d");
     svg.path("M212 30L228 44L212 50Z", "#e46d6d");
     svg.raw(&format!(
-        r##"<rect x="40" y="18" width="176" height="30" rx="10" fill="#ffd9a0" stroke="{OUTLINE}" stroke-width="4"/>"##
+        r##"<rect x="40" y="18" width="176" height="30" rx="10" fill="#ffd9a0" stroke="{OUTLINE}" stroke-width="3"/>"##
     ));
     svg.line_c("M56 33H200", 3.0, "#f2c27a");
     svg.path(&star_d(54.0, 33.0, 7.0), "#ffffff");

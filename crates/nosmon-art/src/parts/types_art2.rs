@@ -1,5 +1,6 @@
 //! Ornament drawings for Flying, Robo, Ice, Light, Dark and Normal.
 
+use crate::palette::{OUTLINE, STROKE};
 use crate::parts::anchors::Pt;
 use crate::parts::shapes::star_d;
 use crate::svg::{n, Svg};
@@ -75,7 +76,7 @@ pub fn snowflake(svg: &mut Svg) {
             n(-6.0 + dy)
         ));
     }
-    svg.line_c(&d, 6.0, "#3b2f3a");
+    svg.line_c(&d, 2.5 + STROKE, OUTLINE);
     svg.line_c(&d, 2.5, ICE);
 }
 
@@ -84,7 +85,11 @@ pub fn frost(svg: &mut Svg) {
 }
 
 pub fn halo(svg: &mut Svg) {
-    svg.line_c("M-22 -22a22 6 0 1 0 44 0a22 6 0 1 0 -44 0", 7.0, "#3b2f3a");
+    svg.line_c(
+        "M-22 -22a22 6 0 1 0 44 0a22 6 0 1 0 -44 0",
+        3.5 + STROKE,
+        OUTLINE,
+    );
     svg.line_c("M-22 -22a22 6 0 1 0 44 0a22 6 0 1 0 -44 0", 3.5, GOLD);
 }
 

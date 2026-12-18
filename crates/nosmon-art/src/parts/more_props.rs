@@ -1,7 +1,7 @@
 //! Props for the rest, outing and help pictures (see `care_props`).
 
 use crate::action::Action;
-use crate::palette::OUTLINE;
+use crate::palette::{OUTLINE, STROKE};
 use crate::parts::care_props::Place;
 use crate::svg::{n, Svg};
 
@@ -145,7 +145,7 @@ fn pack_box(at: Place) -> (f32, f32, f32, f32) {
 fn pack(svg: &mut Svg, at: Place) {
     let (px, py, pw, h) = pack_box(at);
     svg.raw(&format!(
-        r##"<rect x="{}" y="{}" width="{}" height="{}" rx="12" fill="#f2a23a" stroke="{OUTLINE}" stroke-width="4"/>"##,
+        r##"<rect x="{}" y="{}" width="{}" height="{}" rx="12" fill="#f2a23a" stroke="{OUTLINE}" stroke-width="3"/>"##,
         n(px),
         n(py),
         n(pw),
@@ -178,7 +178,7 @@ fn straps(svg: &mut Svg, at: Place) {
         n(cx + at.half_w() * 0.15),
         n(py + h * 1.05)
     );
-    svg.line_c(&strap, 8.0, OUTLINE);
+    svg.line_c(&strap, 4.5 + STROKE, OUTLINE);
     svg.line_c(&strap, 4.5, "#f2a23a");
 }
 

@@ -3,6 +3,7 @@
 //! starts below the mouth, so the mouth always stays visible.
 
 use crate::genome::ElderTrait;
+use crate::palette::{OUTLINE, STROKE};
 use crate::parts::anchors::Anchors;
 use crate::parts::mouth::MY;
 use crate::svg::{n, Svg};
@@ -48,7 +49,7 @@ pub fn draw_over_face(svg: &mut Svg, t: ElderTrait, a: &Anchors) {
                 n(x + 12.0),
                 n(top - 10.0)
             );
-            svg.line_c(&d, 10.0, "#3b2f3a");
+            svg.line_c(&d, 5.0 + STROKE, OUTLINE);
             svg.line_c(&d, 5.0, "#a8743e");
         }
         ElderTrait::Beard | ElderTrait::BushyBrows | ElderTrait::Faded => {}

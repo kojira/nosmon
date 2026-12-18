@@ -2,7 +2,7 @@
 
 use crate::genome::{AdultFrame, Arms, ElderTrait, Genome, Legs, Tail};
 use crate::model::{Stage, Types};
-use crate::palette::{Palette, STROKE};
+use crate::palette::{Palette, OUTLINE, STROKE};
 use crate::parts::anchors::Anchors;
 use crate::parts::ornament_plan::{plan, Slot};
 use crate::parts::ostrich_parts::{self as ostrich, ELDER_WHITE};
@@ -155,6 +155,6 @@ fn body_paths(
             false,
         );
         svg.raw("</g>");
-        svg.line(d, STROKE);
+        svg.line_c(d, STROKE, OUTLINE);
     }
 }

@@ -3,7 +3,7 @@
 
 use std::fmt::Write;
 
-use crate::palette::{OUTLINE, STROKE};
+use crate::palette::{DETAIL_SCALE, OUTLINE, STROKE};
 
 /// Formats a coordinate with at most one decimal place.
 pub fn n(v: f32) -> String {
@@ -39,12 +39,13 @@ impl Svg {
         let _ = write!(self.buf, r#"<path d="{d}" fill="{fill}"/>"#);
     }
 
-    /// Stroke-only line in the outline colour.
+    /// Stroke-only line in the outline colour. `width` is scaled by
+    /// [`DETAIL_SCALE`].
     pub fn line(&mut self, d: &str, width: f32) {
         let _ = write!(
             self.buf,
             r#"<path d="{d}" fill="none" stroke="{OUTLINE}" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round"/>"#,
-            n(width)
+            n(width * DETAIL_SCALE)
         );
     }
 
