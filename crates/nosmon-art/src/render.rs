@@ -66,8 +66,10 @@ pub fn render_svg(
     svg.buf.replace(OUTLINE, &pal.ink.hex())
 }
 
+/// A pale pink-beige oval under the feet.
 fn ground_shadow(svg: &mut Svg, cx: f32, y: f32, rx: f32) {
-    svg.ellipse(cx, y, rx, 7.0, "#7a554814", false);
+    svg.ellipse(cx, y, rx, 7.5, "#f2c9c0", false);
+    svg.ellipse(cx, y, rx * 0.7, 5.0, "#eab8b0", false);
 }
 
 /// Which of the three element ornaments a creature shows first.
