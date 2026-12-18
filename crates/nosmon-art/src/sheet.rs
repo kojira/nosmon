@@ -3,7 +3,8 @@
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
-use crate::genome::{Brows, Ears, Eyes, Mouth};
+use crate::color_sets::{hue_of_set, COLOR_SETS};
+use crate::genome::{Brows, Ears, Eyes, Lightness, Mouth};
 use crate::model::{Build, Element, Lineage, Stage, Types};
 use crate::render::render_svg;
 use crate::tile::tile_png;
@@ -17,6 +18,7 @@ pub enum Mode {
     Parts,
     Actions,
     Commands,
+    Colors,
 }
 
 impl Mode {
@@ -28,6 +30,7 @@ impl Mode {
             "parts" => Some(Mode::Parts),
             "actions" => Some(Mode::Actions),
             "commands" => Some(Mode::Commands),
+            "colors" => Some(Mode::Colors),
             _ => None,
         }
     }
@@ -166,12 +169,41 @@ pub fn build(a: &SheetArgs) -> (Vec<String>, usize) {
         Mode::Parts => (parts(a.seed), 14),
         Mode::Actions => crate::sheet_actions::build(a.seed),
         Mode::Commands => crate::sheet_actions::build_commands(a.seed),
+        Mode::Colors => (colors(a), COLOR_SETS.len()),
     }
 }
 
 /// Renders with the larva hint shown whenever the lineage is not standard.
 fn render(g: &Genome, stage: Stage, b: Build, l: Lineage, t: Types, warmth: u8) -> String {
     render_svg(g, stage, b, l, t, warmth, l != Lineage::Standard)
+}
+
+/// The same creature painted with every colour set: one column per set,
+/// rows pale/mid/deep adult, then larva and egg.
+fn colors(a: &SheetArgs) -> Vec<String> {
+    let base = Genome::from_seed(a.seed);
+    let t = Types::single(a.element.unwrap_or(Element::Normal));
+    let b = a.build.unwrap_or(Build::Clever);
+    let rows = [
+        (Stage::Adult, Lightness::Pale),
+        (Stage::Adult, Lightness::Mid),
+        (Stage::Adult, Lightness::Deep),
+        (Stage::Larva, base.lightness),
+        (Stage::Egg, base.lightness),
+    ];
+    let mut v = vec![];
+    for (stage, lightness) in rows {
+        for i in 0..COLOR_SETS.len() {
+            let hue = hue_of_set(i);
+            let g = Genome {
+                hue,
+                lightness,
+                ..base
+            };
+            v.push(render(&g, stage, b, a.lineage, t, 40));
+        }
+    }
+    v
 }
 
 /// One row per part family; every other gene fixed to a plain base.
