@@ -151,35 +151,50 @@ fn body_paths(
     }
 }
 
-/// Volume for body path `i`: the bottom quarter of the torso fades into a
-/// slightly deeper shade of the body colour, and a small soft highlight
-/// sits on the upper left of the head.
+/// Volume for body path `i`: a gentle light-to-dark wash from top to
+/// bottom, the bottom quarter of the torso fading into a slightly deeper
+/// shade of the body colour, and a large soft highlight on the upper left
+/// of the head.
 fn shade(svg: &mut Svg, a: &Anchors, pal: &Palette, i: usize) {
     if i == 0 {
         svg.raw(&format!(
-            r#"<defs><linearGradient id="bodyLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.55"/></linearGradient></defs>"#,
+            concat!(
+                r##"<defs><linearGradient id="bodyWash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.12"/></linearGradient>"##,
+                r#"<linearGradient id="bodyLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.5"/></linearGradient>"#,
+                r##"<radialGradient id="bodyGloss"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.4"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>"##
+            ),
             c = pal.body.deepen(0.12).hex()
         ));
     }
+    let top = a.head_c.1 - a.head_r.1;
+    let (x0, w) = (a.torso_c.0 - a.half_w * 1.3, a.half_w * 2.6);
+    svg.raw(&format!(
+        r#"<rect x="{}" y="{}" width="{}" height="{}" fill="url(#bodyWash)"/>"#,
+        n(x0),
+        n(top - 2.0),
+        n(w),
+        n(a.torso_bottom - top + 4.0)
+    ));
     let h = (a.torso_bottom - a.torso_c.1).max(20.0) * 0.6;
     svg.raw(&format!(
         r#"<rect x="{}" y="{}" width="{}" height="{}" fill="url(#bodyLow)"/>"#,
-        n(a.torso_c.0 - a.half_w * 1.3),
+        n(x0),
         n(a.torso_bottom - h),
-        n(a.half_w * 2.6),
+        n(w),
         n(h + 2.0)
     ));
     if i + 1 == a.body_paths.len() {
         let (hx, hy) = a.head_c;
         let (rx, ry) = a.head_r;
+        let (gx, gy) = (hx - rx * 0.48, hy - ry * 0.5);
         svg.raw(&format!(
-            r##"<ellipse cx="{}" cy="{}" rx="{}" ry="{}" transform="rotate(-30 {} {})" fill="#ffffffb3"/>"##,
-            n(hx - rx * 0.55),
-            n(hy - ry * 0.55),
-            n(rx * 0.2),
-            n(ry * 0.11),
-            n(hx - rx * 0.55),
-            n(hy - ry * 0.55)
+            r#"<ellipse cx="{}" cy="{}" rx="{}" ry="{}" transform="rotate(-35 {} {})" fill="url(#bodyGloss)"/>"#,
+            n(gx),
+            n(gy),
+            n(rx * 0.36),
+            n(ry * 0.22),
+            n(gx),
+            n(gy)
         ));
     }
 }
