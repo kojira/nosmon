@@ -69,7 +69,7 @@ fn draw(svg: &mut Svg, ears: Ears, a: &Anchors, pal: &Palette) {
 /// One right-side ear in ear-local space (origin on head edge, up = -y).
 fn one(svg: &mut Svg, ears: Ears, pal: &Palette) {
     let body = pal.body.hex();
-    let dark = pal.body.darken(0.25).hex();
+    let dark = pal.body.deepen(0.25).hex();
     match ears {
         Ears::None => {}
         Ears::Rabbit => {

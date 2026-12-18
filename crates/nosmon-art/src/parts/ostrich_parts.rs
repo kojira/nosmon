@@ -30,7 +30,7 @@ fn leg_hw(t: LegThickness) -> (f32, f32) {
 pub fn legs(svg: &mut Svg, t: LegThickness, a: &Anchors, pal: &Palette) {
     let (thigh, shin) = leg_hw(t);
     let skin = skin(pal);
-    let dark = pal.body.darken(0.15).hex();
+    let dark = pal.body.deepen(0.15).hex();
     for (i, &(hx, hy)) in a.hips.iter().enumerate() {
         let s = if i == 0 { -1.0 } else { 1.0 };
         let fx = hx + s * 4.0;
@@ -71,7 +71,7 @@ pub fn legs(svg: &mut Svg, t: LegThickness, a: &Anchors, pal: &Palette) {
 /// Small folded wings at the shoulders, hanging down with feather tips at
 /// the bottom; fuller plumage gives more tips.
 pub fn wings(svg: &mut Svg, p: Plumage, a: &Anchors, pal: &Palette) {
-    let fill = pal.body.darken(0.12).hex();
+    let fill = pal.body.deepen(0.12).hex();
     let tips = match p {
         Plumage::Sparse => 2,
         Plumage::Fluffy => 3,
@@ -100,7 +100,7 @@ pub fn plume(svg: &mut Svg, p: Plumage, a: &Anchors, pal: &Palette) {
         Plumage::Fluffy => 4,
         Plumage::Lush => 5,
     };
-    let fills = [pal.body.darken(0.2).hex(), pal.pattern.hex()];
+    let fills = [pal.body.deepen(0.2).hex(), pal.pattern.hex()];
     svg.open_group(&format!("translate({} {})", n(a.tail.0), n(a.tail.1)));
     for k in 0..count {
         let deg = -10.0 + k as f32 * 22.0;

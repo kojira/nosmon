@@ -30,7 +30,7 @@ pub fn arms_behind(arms: Arms) -> bool {
 
 pub fn draw_arms(svg: &mut Svg, arms: Arms, a: &Anchors, pal: &Palette) {
     let body = pal.body.hex();
-    let dark = pal.body.darken(0.18).hex();
+    let dark = pal.body.deepen(0.18).hex();
     let accent = pal.pattern.hex();
     mirrored(svg, a.shoulders, 1.0, |svg| match arms {
         Arms::None => {}
@@ -72,7 +72,7 @@ pub fn legs_in_front(legs: Legs) -> bool {
 
 pub fn draw_legs(svg: &mut Svg, legs: Legs, a: &Anchors, pal: &Palette) {
     let body = pal.body.hex();
-    let dark = pal.body.darken(0.22).hex();
+    let dark = pal.body.deepen(0.22).hex();
     let feet = [(a.hips[0].0, a.ground - 6.0), (a.hips[1].0, a.ground - 6.0)];
     match legs {
         Legs::None | Legs::TailOnly => {}

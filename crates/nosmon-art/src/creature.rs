@@ -151,31 +151,24 @@ fn body_paths(
     }
 }
 
-/// Volume for body path `i`: a same-hue shade along the bottom and right
-/// of the torso, and a small soft highlight on the upper left of the head.
+/// Volume for body path `i`: the bottom quarter of the torso fades into a
+/// slightly deeper shade of the body colour, and a small soft highlight
+/// sits on the upper left of the head.
 fn shade(svg: &mut Svg, a: &Anchors, pal: &Palette, i: usize) {
     if i == 0 {
-        svg.raw(r#"<defs><filter id="bodySoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>"#);
+        svg.raw(&format!(
+            r#"<defs><linearGradient id="bodyLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c}" stop-opacity="0"/><stop offset="1" stop-color="{c}" stop-opacity="0.55"/></linearGradient></defs>"#,
+            c = pal.body.deepen(0.12).hex()
+        ));
     }
-    let shade = format!("{}66", pal.body.darken(0.22).hex());
-    svg.raw(r#"<g filter="url(#bodySoft)">"#);
-    svg.ellipse(
-        a.torso_c.0 + a.half_w * 0.75,
-        a.torso_bottom,
-        a.half_w * 0.75,
-        a.half_w * 0.85,
-        &shade,
-        false,
-    );
-    svg.ellipse(
-        a.torso_c.0,
-        a.torso_bottom + a.half_w * 0.1,
-        a.half_w * 1.1,
-        a.half_w * 0.3,
-        &shade,
-        false,
-    );
-    svg.raw("</g>");
+    let h = (a.torso_bottom - a.torso_c.1).max(20.0) * 0.6;
+    svg.raw(&format!(
+        r#"<rect x="{}" y="{}" width="{}" height="{}" fill="url(#bodyLow)"/>"#,
+        n(a.torso_c.0 - a.half_w * 1.3),
+        n(a.torso_bottom - h),
+        n(a.half_w * 2.6),
+        n(h + 2.0)
+    ));
     if i + 1 == a.body_paths.len() {
         let (hx, hy) = a.head_c;
         let (rx, ry) = a.head_r;

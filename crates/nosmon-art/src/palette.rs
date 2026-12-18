@@ -61,6 +61,16 @@ impl Rgb {
         self.mix(Rgb::new(0.0, 0.0, 0.0), t)
     }
 
+    /// A deeper shade of the same hue: darkened by `t` with the saturation
+    /// pushed up so it never turns grey or olive.
+    pub fn deepen(self, t: f32) -> Rgb {
+        let d = self.darken(t);
+        let g = 0.3 * d.r + 0.59 * d.g + 0.11 * d.b;
+        let k = 1.0 + 2.5 * t;
+        let f = |v: f32| (g + (v - g) * k).clamp(0.0, 1.0);
+        Rgb::new(f(d.r), f(d.g), f(d.b))
+    }
+
     pub fn desaturate(self, t: f32) -> Rgb {
         let g = 0.3 * self.r + 0.59 * self.g + 0.11 * self.b;
         self.mix(Rgb::new(g, g, g), t)

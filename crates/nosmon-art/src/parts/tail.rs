@@ -62,5 +62,5 @@ pub fn draw_tail_only(svg: &mut Svg, a: &Anchors, pal: &Palette) {
         n(x - 20.0),
         n(y - 10.0)
     );
-    svg.path(&d, &pal.body.darken(0.15).hex());
+    svg.path(&d, &pal.body.deepen(0.15).hex());
 }
