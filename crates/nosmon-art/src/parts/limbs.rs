@@ -8,6 +8,8 @@ use crate::svg::{n, Svg};
 
 const ROBO: &str = "#b8c2cc";
 const CLAW: &str = "#fff8e8";
+/// Arms are drawn a little small so the head reads as the main mass.
+const ARM_SCALE: f32 = 0.88;
 
 fn mirrored(svg: &mut Svg, at: [Pt; 2], scale: f32, f: impl Fn(&mut Svg)) {
     for (i, (x, y)) in at.iter().enumerate() {
@@ -32,12 +34,12 @@ pub fn draw_arms(svg: &mut Svg, arms: Arms, a: &Anchors, pal: &Palette) {
     let body = pal.body.hex();
     let dark = pal.body.deepen(0.18).hex();
     let accent = pal.pattern.hex();
-    mirrored(svg, a.shoulders, 1.0, |svg| match arms {
+    mirrored(svg, a.shoulders, ARM_SCALE, |svg| match arms {
         Arms::None => {}
         Arms::Nub => svg.path("M-6 -8Q14 -8 14 4Q14 14 -4 10Z", &body),
         Arms::Long => {
             svg.path(
-                "M-6 -8Q20 -6 28 18Q32 30 24 32Q16 32 14 22Q10 8 -4 8Z",
+                "M-6 -8Q20 -6 24 14Q26 26 18 26Q11 26 10 18Q8 8 -4 8Z",
                 &body,
             );
         }
@@ -77,10 +79,10 @@ pub fn draw_legs(svg: &mut Svg, legs: Legs, a: &Anchors, pal: &Palette) {
     match legs {
         Legs::None | Legs::TailOnly => {}
         Legs::Stubby => mirrored(svg, feet, 1.0, |svg| {
-            svg.path("M-12 -4V10Q-12 18 0 18Q12 18 12 10V-4Z", &body);
+            svg.path("M-11 -4V6Q-14 16 0 16Q14 16 11 6V-4Z", &body);
         }),
         Legs::Long => mirrored(svg, feet, 1.0, |svg| {
-            svg.path("M-7 -8V20Q-14 28 0 30Q14 30 10 22V-8Z", &body);
+            svg.path("M-7 -8V12Q-15 24 0 24Q15 24 9 14V-8Z", &body);
         }),
         Legs::FourLegs => {
             let inner = [
@@ -88,10 +90,10 @@ pub fn draw_legs(svg: &mut Svg, legs: Legs, a: &Anchors, pal: &Palette) {
                 (a.hips[1].0 - 18.0, a.ground - 4.0),
             ];
             mirrored(svg, inner, 1.0, |svg| {
-                svg.path("M-8 -4V12Q0 18 8 12V-4Z", &dark)
+                svg.path("M-8 -4V8Q-9 15 0 15Q9 15 8 8V-4Z", &dark)
             });
             mirrored(svg, feet, 1.0, |svg| {
-                svg.path("M-10 -6V12Q0 20 10 12V-6Z", &body);
+                svg.path("M-10 -6V8Q-11 16 0 16Q11 16 10 8V-6Z", &body);
             });
         }
         Legs::Flippers => mirrored(svg, feet, 1.0, |svg| {
