@@ -139,12 +139,12 @@ fn body_paths(
         svg.raw(&format!(
             r#"<clipPath id="body{i}"><path d="{d}"/></clipPath><g clip-path="url(#body{i})">"#
         ));
-        pattern::draw(svg, g.pattern, a, pal);
         if frame.belly_path() == Some(i) {
             if let Some(((bx, by), (rx, ry))) = a.belly {
                 svg.ellipse(bx, by, rx, ry, &pal.belly.hex(), false);
             }
         }
+        pattern::draw(svg, g.pattern, a, pal, i);
         // Soft shade on the lower right for volume.
         svg.ellipse(
             a.torso_c.0 + a.half_w * 0.9,
