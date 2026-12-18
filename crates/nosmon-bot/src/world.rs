@@ -7,6 +7,7 @@ use nosmon_core::naming::NamingBook;
 
 use crate::dex_book::DexBook;
 use crate::entry::Entry;
+use crate::portrait_book::PortraitBook;
 
 /// R is built from messages received in this window after the deadline.
 pub const DRAW_WINDOW: u64 = 60;
@@ -87,6 +88,8 @@ pub struct World {
     pub action_pictures: BTreeMap<String, (String, String)>,
     /// Dex pages and species pictures: key → (sha256 hex, url).
     pub dex_pictures: BTreeMap<String, (String, String)>,
+    /// Generated portraits and the ones given up.
+    pub portraits: PortraitBook,
 }
 
 impl World {
@@ -202,6 +205,7 @@ impl World {
                 self.action_pictures
                     .insert(key.clone(), (sha256.clone(), url.clone()));
             }
+            Entry::Portrait { .. } | Entry::PortraitGaveUp { .. } => self.apply_portrait(e),
             Entry::Stopped { room, .. } => {
                 self.stopped.insert(room.clone());
             }

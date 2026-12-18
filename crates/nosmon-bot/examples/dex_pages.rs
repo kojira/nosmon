@@ -43,7 +43,7 @@ fn main() {
         let cells: Vec<_> = dex_species()
             .iter()
             .enumerate()
-            .map(|(i, s)| (s, found.contains(&i).then(|| &all[i])))
+            .map(|(i, s)| (s, found.contains(&i).then(|| &all[i]), None))
             .collect();
         let png = dex_page_png(&cells).unwrap();
         std::fs::write(dir.join(format!("dex-page-{name}.png")), png).unwrap();
@@ -51,12 +51,12 @@ fn main() {
     let s = &dex_species()[3];
     std::fs::write(
         dir.join("dex-card-4-found.png"),
-        dex_card_png(s, Some(&all[3])).unwrap(),
+        dex_card_png(s, Some(&all[3]), None).unwrap(),
     )
     .unwrap();
     std::fs::write(
         dir.join("dex-card-8-missing.png"),
-        dex_card_png(&dex_species()[7], None).unwrap(),
+        dex_card_png(&dex_species()[7], None, None).unwrap(),
     )
     .unwrap();
 }

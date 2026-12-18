@@ -11,6 +11,9 @@ Wants=network-online.target
 [Service]
 ExecStart=%h/.local/bin/nosmon-bot run --config %h/.config/nosmon/config.toml
 Environment=RUST_LOG=info
+# Generated portraits (optional; off when unset). See README.
+#Environment=NOSMON_PORTRAIT_CMD=%h/.local/share/mise/installs/node/latest/bin/codex
+#Environment=NOSMON_PORTRAIT_MODEL=gpt-6-astra
 Restart=on-failure
 RestartSec=10
 UMask=0077

@@ -39,7 +39,7 @@ impl Bot {
         for id in ids {
             self.tick_monster(&id, now)?;
         }
-        Ok(())
+        self.pump_portraits()
     }
 
     fn tick_monster(&mut self, id: &str, now: u64) -> Result<()> {
@@ -167,6 +167,9 @@ impl Bot {
         }
         if look_key(&m) != old_look {
             self.publish_profile(id)?;
+        }
+        if m.stage != old.stage {
+            self.want_portrait(id, true);
         }
         Ok(())
     }

@@ -141,6 +141,23 @@ pub enum Entry {
         id: String,
         at: u64,
     },
+    /// A generated portrait of `monster` at `stage` ("larva", "adult",
+    /// "elder"), made from its look `look`; the PNG is also kept as
+    /// `<data_dir>/portraits/<sha256>.png`.
+    Portrait {
+        monster: String,
+        stage: String,
+        look: String,
+        sha256: String,
+        url: String,
+    },
+    /// Making the portrait of `monster` at `stage` with look `look` failed
+    /// too often; it is not tried again.
+    PortraitGaveUp {
+        monster: String,
+        stage: String,
+        look: String,
+    },
     /// The bot stopped normally (SIGTERM / Ctrl-C) at game time `at`.
     Shutdown {
         at: u64,

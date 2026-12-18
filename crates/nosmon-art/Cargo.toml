@@ -9,7 +9,8 @@ description = "Deterministic genome -> SVG -> PNG renderer for nosmon creatures"
 [dependencies]
 rand = { version = "0.9", default-features = false }
 rand_chacha = "0.9"
-resvg = { version = "0.51", default-features = false }
+resvg = { version = "0.51", default-features = false, features = ["raster-images"] }
+base64 = "0.22"
 
 [dev-dependencies]
 rand = { version = "0.9", default-features = false }

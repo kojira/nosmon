@@ -12,6 +12,7 @@ mod lab;
 mod lifecycle;
 mod monster_cmd;
 mod picture_replies;
+mod portraits;
 mod publish;
 mod ticker;
 mod topics;
@@ -43,6 +44,7 @@ use crate::secrets::Secrets;
 use crate::topic_queue::{TopicQueue, TOPIC_QUEUE_LEN};
 use crate::world::World;
 use picture_replies::PictureReplies;
+use portraits::PortraitWork;
 
 pub const ACCOUNT_MIN_AGE: u64 = 7 * DAY;
 
@@ -84,6 +86,8 @@ pub struct Bot {
     action_upload_retry: ActionUploadRetry,
     /// Replies waiting for their picture's upload.
     picture_replies: PictureReplies,
+    /// Portraits being made and waiting.
+    portrait_work: PortraitWork,
     /// Game time the database was created (start of the bootstrap period).
     created_at: Timestamp,
     /// Monster id → game time of the last state event.
@@ -123,6 +127,7 @@ impl Bot {
             upload_retry_at: HashMap::new(),
             action_upload_retry: ActionUploadRetry::default(),
             picture_replies: PictureReplies::default(),
+            portrait_work: PortraitWork::default(),
             created_at,
             last_state_at: BTreeMap::new(),
             last_watch: None,
@@ -134,6 +139,7 @@ impl Bot {
         for id in ids {
             bot.register_monster(&id);
         }
+        bot.restore_portrait_files();
         Ok(bot)
     }
 
@@ -148,6 +154,9 @@ impl Bot {
         }
         if let Err(e) = self.publish_picture_replies(false) {
             tracing::warn!("picture reply: {e:#}");
+        }
+        if let Err(e) = self.finish_portraits() {
+            tracing::warn!("portrait: {e:#}");
         }
         self.refresh_watch();
         std::mem::take(&mut self.out)

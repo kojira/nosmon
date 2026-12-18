@@ -68,9 +68,10 @@ impl Default for PictureReplies {
 }
 
 impl Bot {
-    /// Called when a reply's picture upload has finished, so that
+    /// Called when a reply's picture upload (or a portrait) has finished, so that
     /// [`Bot::drain`] is run soon and the reply goes out.
     pub fn set_reply_waker(&mut self, waker: UnboundedSender<()>) {
+        self.set_portrait_waker(waker.clone());
         self.picture_replies.waker = Some(waker);
     }
 

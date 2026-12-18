@@ -13,7 +13,7 @@ use nosmon_core::monster::{CareKind, Monster};
 use nostr_sdk::prelude::Tag;
 
 use super::Bot;
-use crate::art::{look_key, render_action_png, PICTURE_SIZE};
+use crate::art::{render_shown_action_png, shown_look_key, PICTURE_SIZE};
 use crate::blossom::{sha256_hex, BlobDescriptor};
 use crate::clock::wall_now;
 use crate::entry::Entry;
@@ -153,7 +153,9 @@ impl Bot {
         let Some(entry) = self.world.monsters.get(id) else {
             return Ok(PictureSource::Ready(None));
         };
-        let key = action_picture_key(&look_key(&entry.monster), action);
+        let portrait = self.shown_portrait(id);
+        let sha = portrait.as_ref().map(|p| p.0.as_str());
+        let key = action_picture_key(&shown_look_key(&entry.monster, sha), action);
         if let Some((sha256, url)) = self.world.action_pictures.get(&key) {
             return Ok(PictureSource::Ready(Some(ActionPicture {
                 url: url.clone(),
@@ -164,7 +166,8 @@ impl Bot {
         if self.action_upload_retry.waiting(id, wall_now()) {
             return Ok(PictureSource::Ready(None));
         }
-        let png = render_action_png(&entry.monster, action)?;
+        let shown = portrait.as_ref().map(|p| p.1.as_slice());
+        let png = render_shown_action_png(&entry.monster, shown, action)?;
         let sha256 = sha256_hex(&png);
         if let Some(url) = self.world.action_picture_by_sha(&sha256) {
             let url = url.to_owned();

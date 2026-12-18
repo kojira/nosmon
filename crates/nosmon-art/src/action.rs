@@ -103,9 +103,23 @@ fn inner(creature_svg: &str) -> &str {
     &creature_svg[start..end.max(start)]
 }
 
+/// What the props may touch: the drawn creature's face, or only what is
+/// around the body (a portrait, whose face position is unknown).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Props {
+    OnFace,
+    OffFace,
+}
+
 /// The creature (an SVG from [`crate::render_svg`]) doing `action`. `fit`
 /// is [`crate::render::body_fit`] for the same creature.
 pub fn render_action_svg(creature_svg: &str, fit: BodyFit, action: Action) -> String {
+    compose(creature_svg, fit, action, Props::OnFace)
+}
+
+/// [`render_action_svg`] with `props` deciding whether props may cover
+/// the face.
+pub(crate) fn compose(creature_svg: &str, fit: BodyFit, action: Action, props: Props) -> String {
     let mut svg = Svg::default();
     svg.raw(&format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v} {v}" width="{v}" height="{v}">"#,
@@ -135,6 +149,7 @@ pub fn render_action_svg(creature_svg: &str, fit: BodyFit, action: Action) -> St
         Action::Play(p) => play_props::front(&mut svg, p),
         Action::Bath => bath_props::front(&mut svg),
         Action::Status(b) => status_card::front(&mut svg, b),
+        Action::Rest if props == Props::OffFace => crate::portrait::rest_front(&mut svg, at),
         _ => care_props::front(&mut svg, action, at),
     }
     svg.raw("</svg>");
