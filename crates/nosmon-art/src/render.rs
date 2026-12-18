@@ -66,7 +66,7 @@ pub fn render_svg(
 }
 
 fn ground_shadow(svg: &mut Svg, cx: f32, y: f32, rx: f32) {
-    svg.ellipse(cx, y, rx, 8.0, "#00000022", false);
+    svg.ellipse(cx, y, rx, 7.0, "#7a554814", false);
 }
 
 /// Which of the three element ornaments a creature shows first.

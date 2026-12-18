@@ -8,7 +8,7 @@ use crate::parts::ornament_plan::{plan, Slot};
 use crate::parts::ostrich_parts::{self as ostrich, ELDER_WHITE};
 use crate::parts::types::{self as ornaments, Layer};
 use crate::parts::{ears, elder, face, limbs, pattern, tail};
-use crate::svg::Svg;
+use crate::svg::{n, Svg};
 
 /// Limbs to draw around the body.
 #[derive(Debug, Clone, Copy)]
@@ -145,16 +145,48 @@ fn body_paths(
             }
         }
         pattern::draw(svg, g.pattern, a, pal, i);
-        // Soft shade on the lower right for volume.
-        svg.ellipse(
-            a.torso_c.0 + a.half_w * 0.9,
-            a.torso_bottom,
-            a.half_w * 0.6,
-            a.half_w * 0.9,
-            "#00000012",
-            false,
-        );
+        shade(svg, a, pal, i);
         svg.raw("</g>");
         svg.line_c(d, STROKE, OUTLINE);
+    }
+}
+
+/// Volume for body path `i`: a same-hue shade along the bottom and right
+/// of the torso, and a small soft highlight on the upper left of the head.
+fn shade(svg: &mut Svg, a: &Anchors, pal: &Palette, i: usize) {
+    if i == 0 {
+        svg.raw(r#"<defs><filter id="bodySoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>"#);
+    }
+    let shade = format!("{}66", pal.body.darken(0.22).hex());
+    svg.raw(r#"<g filter="url(#bodySoft)">"#);
+    svg.ellipse(
+        a.torso_c.0 + a.half_w * 0.75,
+        a.torso_bottom,
+        a.half_w * 0.75,
+        a.half_w * 0.85,
+        &shade,
+        false,
+    );
+    svg.ellipse(
+        a.torso_c.0,
+        a.torso_bottom + a.half_w * 0.1,
+        a.half_w * 1.1,
+        a.half_w * 0.3,
+        &shade,
+        false,
+    );
+    svg.raw("</g>");
+    if i + 1 == a.body_paths.len() {
+        let (hx, hy) = a.head_c;
+        let (rx, ry) = a.head_r;
+        svg.raw(&format!(
+            r##"<ellipse cx="{}" cy="{}" rx="{}" ry="{}" transform="rotate(-30 {} {})" fill="#ffffffb3"/>"##,
+            n(hx - rx * 0.55),
+            n(hy - ry * 0.55),
+            n(rx * 0.2),
+            n(ry * 0.11),
+            n(hx - rx * 0.55),
+            n(hy - ry * 0.55)
+        ));
     }
 }
