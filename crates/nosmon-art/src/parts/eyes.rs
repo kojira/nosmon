@@ -7,8 +7,8 @@ use crate::parts::eye_paint::{cute_eye, iris_defs, smile_eye, EyeStyle, Lid, W};
 use crate::parts::shapes::{heart_d, star_d, swirl_d};
 use crate::svg::{n, Svg};
 
-pub const EX: f32 = 24.0;
-pub const EY: f32 = -3.0;
+pub const EX: f32 = 26.0;
+pub const EY: f32 = 0.0;
 
 /// Base eye half-size (rx, ry): a tall egg.
 const RX: f32 = 8.5;

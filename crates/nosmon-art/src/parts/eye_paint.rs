@@ -2,18 +2,22 @@
 //! brightens toward the bottom, two white highlights and a soft lower
 //! reflection. Optional upper lid and lash line give each kind its mood.
 
-use crate::palette::{Palette, Rgb, OUTLINE};
+use crate::palette::{Palette, Rgb};
 use crate::svg::{n, Svg};
 
 pub const W: &str = "#ffffff";
+/// Rim around the iris: a deeper shade of the outline brown.
+const RIM: &str = "#4a3029";
+/// Every cute eye is drawn this much larger than its kind's base size.
+const GROW: f32 = 1.2;
 /// Id of the iris gradient written by [`iris_defs`].
 const IRIS: &str = "eyeIris";
 
-/// Iris colours (top, bottom): a deep navy-brown on top that warms toward a
+/// Iris colours (top, bottom): a deep brown on top that warms toward a
 /// darkened body colour at the bottom.
 pub fn iris_colors(pal: &Palette) -> (Rgb, Rgb) {
-    let top = pal.body.darken(0.72).mix(Rgb::from_hex(0x2a2448), 0.55);
-    let bottom = pal.body.darken(0.4).mix(top, 0.2);
+    let top = pal.body.darken(0.75).mix(Rgb::from_hex(0x3a2228), 0.6);
+    let bottom = pal.body.darken(0.3).mix(Rgb::from_hex(0xa0606a), 0.4);
     (top, bottom)
 }
 
@@ -21,7 +25,7 @@ pub fn iris_colors(pal: &Palette) -> (Rgb, Rgb) {
 pub fn iris_defs(svg: &mut Svg, pal: &Palette) {
     let (top, bottom) = iris_colors(pal);
     svg.raw(&format!(
-        r#"<defs><linearGradient id="{IRIS}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{t}"/><stop offset="0.45" stop-color="{t}"/><stop offset="1" stop-color="{b}"/></linearGradient></defs>"#,
+        r#"<defs><linearGradient id="{IRIS}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{t}"/><stop offset="0.4" stop-color="{t}"/><stop offset="1" stop-color="{b}"/></linearGradient></defs>"#,
         t = top.hex(),
         b = bottom.hex()
     ));
@@ -62,17 +66,12 @@ pub fn cute_eye(
     style: EyeStyle,
     lid: Option<Lid>,
 ) {
-    svg.ellipse(x, y, rx, ry, OUTLINE, false);
-    svg.ellipse(
-        x,
-        y + ry * 0.12,
-        rx * 0.82,
-        ry * 0.8,
-        &format!("url(#{IRIS})"),
-        false,
-    );
-    // Soft light along the bottom of the iris.
-    svg.ellipse(x, y + ry * 0.68, rx * 0.5, ry * 0.11, "#ffffff70", false);
+    let (rx, ry) = (rx * GROW, ry * GROW);
+    // No white: a thin dark rim around a deep iris that fills the eye.
+    svg.ellipse(x, y, rx, ry, RIM, false);
+    svg.ellipse(x, y, rx - 1.4, ry - 1.4, &format!("url(#{IRIS})"), false);
+    // Soft light glowing up from the bottom of the iris.
+    svg.ellipse(x, y + ry * 0.55, rx * 0.62, ry * 0.26, "#ffffff40", false);
     let mut hy = y - ry * 0.36;
     if let Some(l) = lid {
         let edge = y - ry + 2.0 * ry * l.cover;
@@ -125,13 +124,15 @@ pub fn cute_eye(
         );
         svg.line(&d, 2.5);
     }
+    // One big highlight up and left, two small ones down and right.
     let hx = x - rx * 0.3;
     if style.star {
         svg.fill(&crate::parts::shapes::star_d(hx, hy, rx * 0.62), W);
     } else {
-        svg.ellipse(hx, hy, rx * 0.42, ry * 0.3, W, false);
+        svg.ellipse(hx, hy, rx * 0.4, ry * 0.3, W, false);
     }
-    svg.circle(x + rx * 0.36, y + ry * 0.3, rx * 0.17, W, false);
+    svg.circle(x + rx * 0.4, y + ry * 0.18, rx * 0.16, W, false);
+    svg.circle(x - rx * 0.05, y + ry * 0.48, rx * 0.09, "#ffffffcc", false);
 }
 
 /// Smiling arc eye (∩) or caret (^) eye.
