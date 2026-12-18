@@ -33,6 +33,7 @@ pub async fn run(config: Config, secrets: Secrets) -> Result<()> {
     let provider = zap_provider(&config).await;
     let mut bot = Bot::new(config, secrets, db, clock, Box::new(scorer))?;
     bot.set_zap_provider(provider);
+    bot.set_portrait_maker(crate::portrait::maker_from_env());
     let shared = Arc::new(Mutex::new(bot));
     let (stop_tx, stop_rx) = watch::channel(false);
     tokio::spawn(async move {

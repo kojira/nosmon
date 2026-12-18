@@ -17,17 +17,21 @@ use super::Bot;
 use crate::art::look_key;
 use crate::blossom::{sha256_hex, BlobDescriptor};
 use crate::clock::wall_now;
-use crate::dex_art::{dex_card_png, dex_page_png};
+use crate::dex_art::{dex_card_png, dex_page_png, DexPageCell};
 use crate::dex_book::Reach;
 use crate::dex_texts::{self, DexLine};
 use crate::entry::Entry;
 
 /// Look key part of a picture key: "-" when not found, "sample" when found
-/// without a known look.
-fn reach_key(reach: Option<&Reach>) -> String {
-    match reach {
-        None => "-".into(),
+/// without a known look; with the portrait's hash when one is shown.
+fn reach_key(reach: Option<&Reach>, portrait: Option<&(String, Vec<u8>)>) -> String {
+    let look = match reach {
+        None => return "-".into(),
         Some(r) => r.look.as_ref().map_or("sample".into(), look_key),
+    };
+    match portrait {
+        Some((sha, _)) => format!("{look}|portrait:{sha}"),
+        None => look,
     }
 }
 
@@ -127,17 +131,36 @@ impl Bot {
         view: DexView,
         cells: &[(&DexSpecies, Option<&Reach>)],
     ) -> PictureSource {
+        let portraits: Vec<_> = cells
+            .iter()
+            .map(|(s, r)| self.reach_portrait(s, *r))
+            .collect();
         let parts: Vec<String> = cells
             .iter()
-            .map(|(s, r)| format!("{}={}", s.no, reach_key(*r)))
+            .zip(&portraits)
+            .map(|((s, r), p)| format!("{}={}", s.no, reach_key(*r, p.as_ref())))
             .collect();
         let key = format!("dex:{}|{}", view.key(), parts.join(","));
-        self.dex_picture(key, || dex_page_png(cells))
+        let with: Vec<DexPageCell> = cells
+            .iter()
+            .zip(&portraits)
+            .map(|((s, r), p)| (*s, *r, p.as_ref().map(|p| p.1.as_slice())))
+            .collect();
+        self.dex_picture(key, || dex_page_png(&with))
     }
 
     fn dex_card_picture(&mut self, s: &DexSpecies, first: Option<&Reach>) -> PictureSource {
-        let key = format!("dex:card|{}={}", s.no, reach_key(first));
-        self.dex_picture(key, || dex_card_png(s, first))
+        let portrait = self.reach_portrait(s, first);
+        let key = format!("dex:card|{}={}", s.no, reach_key(first, portrait.as_ref()));
+        let png = portrait.as_ref().map(|p| p.1.as_slice());
+        self.dex_picture(key, || dex_card_png(s, first, png))
+    }
+
+    /// The portrait of the monster that reached species `s` in `r`, at the
+    /// species' stage.
+    fn reach_portrait(&self, s: &DexSpecies, r: Option<&Reach>) -> Option<(String, Vec<u8>)> {
+        let id = r?.monster.as_ref()?;
+        self.stage_portrait(id, s.form().stage)
     }
 
     /// A logged dex picture for `key` (or for the same PNG), else the PNG

@@ -131,12 +131,17 @@ impl Bot {
         self.post(&keys, room, text)
     }
 
-    /// Renders the current look; uploads only when the PNG hash is new.
+    /// The portrait of the current stage when there is one, else renders
+    /// the current look and uploads it only when the PNG hash is new.
     /// Returns the picture URL (empty when no upload ever succeeded).
     pub(crate) fn ensure_picture(&mut self, id: &str) -> Result<String> {
         let Some(entry) = self.world.monsters.get(id) else {
             return Ok(String::new());
         };
+        let stage = super::portraits::portrait_stage(entry.monster.stage);
+        if let Some(p) = stage.and_then(|s| self.world.portraits.get(id, s)) {
+            return Ok(p.url.clone());
+        }
         let key = look_key(&entry.monster);
         let current = entry.picture.clone();
         if self.looks.get(id) == Some(&key) {
