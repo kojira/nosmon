@@ -13,19 +13,12 @@ const BY: f32 = EY - 28.0;
 pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool, one_eye: bool) {
     let extra = if bushy { 3.0 } else { 0.0 };
     let (ex, by) = if one_eye { (9.0, BY - 3.0) } else { (EX, BY) };
-    if brows == Brows::Unibrow {
-        let d = format!(
-            "M{} {}Q{} {} {} {}",
-            n(-ex - 10.0),
-            n(by + 2.0),
-            n(0.0),
-            n(by - 4.0),
-            n(ex + 10.0),
-            n(by + 2.0)
-        );
-        svg.line(&d, 4.5 + extra);
-        return;
-    }
+    // The joined brow read as a frown; it is drawn as two soft arcs.
+    let brows = if brows == Brows::Unibrow {
+        Brows::Normal
+    } else {
+        brows
+    };
     if brows == Brows::None && !bushy {
         return;
     }
@@ -92,7 +85,7 @@ pub fn draw(svg: &mut Svg, brows: Brows, bushy: bool, one_eye: bool) {
                 );
                 svg.line(&d, 3.5 + extra);
             }
-            Brows::Unibrow => unreachable!("handled above"),
+            Brows::Unibrow => unreachable!("drawn as Normal"),
         }
     }
 }

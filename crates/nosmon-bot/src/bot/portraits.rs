@@ -17,7 +17,8 @@ use crate::art::{look_key, render_monster_png};
 use crate::blossom::BlobDescriptor;
 use crate::clock::wall_now;
 use crate::entry::Entry;
-use crate::portrait::{portrait_path, PortraitMaker};
+use crate::portrait::{portrait_path, PortraitMaker, PORTRAIT_STYLE};
+use crate::portrait_book::Portrait;
 use crate::portrait_queue::{AfterFailure, PortraitJob, PortraitQueue};
 
 /// A finished job: the portrait PNG and where it was uploaded.
@@ -97,14 +98,16 @@ impl Bot {
         let Some(stage) = portrait_stage(m.stage) else {
             return;
         };
+        let look = portrait_look(&look_key(m));
         let book = &self.world.portraits;
-        if book.get(id, stage).is_some() || book.given_up(id, stage) {
+        let current = |p: &Portrait| p.look.ends_with(&style_suffix());
+        if book.get(id, stage).is_some_and(current) || book.given_up(id, stage) {
             return;
         }
         self.portrait_work.queue.want(PortraitJob {
             monster: id.to_owned(),
             stage: stage.to_owned(),
-            look: look_key(m),
+            look,
             announce,
         });
     }
@@ -242,5 +245,28 @@ impl Bot {
                 }
             }
         });
+    }
+}
+
+/// Look key of a portrait: the drawing's look plus the prompt style, so a
+/// changed prompt makes every portrait again (quietly, as a backfill).
+fn portrait_look(look: &str) -> String {
+    format!("{look}{}", style_suffix())
+}
+
+fn style_suffix() -> String {
+    format!("|style:{PORTRAIT_STYLE}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_portrait_look_carries_the_prompt_style() {
+        let look = portrait_look("abc");
+        assert!(look.starts_with("abc|style:"));
+        assert!(look.ends_with(&style_suffix()));
+        assert!(!"abc".ends_with(&style_suffix()));
     }
 }
