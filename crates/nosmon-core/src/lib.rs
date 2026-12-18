@@ -12,6 +12,7 @@ pub mod monster;
 pub mod naming;
 pub mod normalize;
 pub mod play;
+pub mod portrait_voice;
 pub mod room;
 pub mod runaway;
 pub mod stats;
