@@ -132,30 +132,6 @@ fn distinct_reroll_avoids_lookalikes() {
     }
 }
 
-#[test]
-fn element_tint_changes_colour() {
-    let g = Genome::from_seed(5);
-    let a = render_svg(
-        &g,
-        Stage::Larva,
-        Build::Clever,
-        Lineage::Standard,
-        Types::single(Element::Normal),
-        0,
-        false,
-    );
-    let b = render_svg(
-        &g,
-        Stage::Larva,
-        Build::Clever,
-        Lineage::Standard,
-        Types::single(Element::Grass),
-        0,
-        false,
-    );
-    assert_ne!(a, b);
-}
-
 /// Every eye kind draws its own picture, and the open eyes carry the
 /// gradient iris with white highlights.
 #[test]

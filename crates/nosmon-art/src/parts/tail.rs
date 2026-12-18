@@ -28,7 +28,7 @@ pub fn draw(svg: &mut Svg, tail: Tail, a: &Anchors, pal: &Palette) {
         }
         Tail::Devil => {
             svg.line("M-4 4Q20 10 26 -14", 4.5);
-            svg.path("M26 -26L34 -10L18 -12Z", &accent);
+            svg.path("M26 -26L34 -10L18 -12Z", &pal.accent.hex());
         }
         Tail::Stripe => {
             svg.path("M-6 2Q20 -4 34 -28Q42 -24 38 -16Q26 6 -6 14Z", &body);

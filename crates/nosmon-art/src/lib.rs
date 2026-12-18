@@ -7,6 +7,7 @@ mod variants;
 
 pub mod action;
 mod action_kinds;
+pub mod color_sets;
 pub mod dex_page;
 pub mod doctor;
 pub mod genome;

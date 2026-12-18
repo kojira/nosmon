@@ -118,7 +118,7 @@ fn one(svg: &mut Svg, ears: Ears, pal: &Palette) {
         }
         Ears::Antennae => {
             svg.line("M0 6Q-6 -18 6 -36", 4.0);
-            svg.circle(6.0, -38.0, 7.0, &pal.pattern.hex(), true);
+            svg.circle(6.0, -38.0, 7.0, &pal.accent.hex(), true);
         }
         Ears::Fins => {
             svg.path(

@@ -1,7 +1,8 @@
 //! Colour helpers. Everything is plain sRGB maths so output is deterministic.
 
+use crate::color_sets::{color_set_index, COLOR_SETS};
 use crate::genome::{Genome, Lightness};
-use crate::model::{Element, Stage, Types};
+use crate::model::Stage;
 
 /// Single outline colour shared by every part (thick, uniform line art).
 pub const OUTLINE: &str = "#3b2f3a";
@@ -67,26 +68,6 @@ impl Rgb {
     }
 }
 
-/// How far the base colour is pulled toward the primary element colour.
-pub const ELEMENT_TINT: f32 = 0.4;
-
-pub fn element_color(e: Element) -> Rgb {
-    Rgb::from_hex(match e {
-        Element::Grass => 0x6cc35a,
-        Element::Thunder => 0xf6cf2a,
-        Element::Water => 0x4a9be8,
-        Element::Fire => 0xf2643a,
-        Element::Wind => 0x8fdcc8,
-        Element::Earth => 0xb08355,
-        Element::Flying => 0xa6c4f4,
-        Element::Robo => 0x9aa6b2,
-        Element::Ice => 0xb4ecf6,
-        Element::Light => 0xfff0a0,
-        Element::Dark => 0x6a5590,
-        Element::Normal => 0xe8d8c0,
-    })
-}
-
 /// Resolved colours for one render.
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {
@@ -97,29 +78,30 @@ pub struct Palette {
     pub cheek: Rgb,
 }
 
-pub fn palette(g: &Genome, stage: Stage, types: Types) -> Palette {
-    let (s, l) = match g.lightness {
-        Lightness::Pale => (0.55, 0.84),
-        Lightness::Mid => (0.6, 0.72),
-        Lightness::Deep => (0.5, 0.58),
+/// Colours from the genome's colour set. The hue picks the set, the
+/// lightness picks a shade inside it. Elements never tint the body; they
+/// show through their ornaments.
+pub fn palette(g: &Genome, stage: Stage) -> Palette {
+    let set = &COLOR_SETS[color_set_index(g.hue)];
+    let base = Rgb::from_hex(set.body);
+    let deep = Rgb::from_hex(set.pattern);
+    let (mut body, mut pattern) = match g.lightness {
+        Lightness::Pale => (base.lighten(0.35), deep.lighten(0.1)),
+        Lightness::Mid => (base, deep),
+        // A deep body carries a lighter pattern of the same hue.
+        Lightness::Deep => (base.mix(deep, 0.55), base.lighten(0.2)),
     };
-    let hue = g.hue as f32;
-    let mut body = Rgb::from_hsl(hue, s, l);
-    // Normal is the neutral element: it does not shift the base colour.
-    if types.primary != Element::Normal {
-        body = body.mix(element_color(types.primary), ELEMENT_TINT);
-    }
-    let pattern_hue = hue + 180.0 + g.pattern_hue_shift as f32;
-    let mut pattern = Rgb::from_hsl(pattern_hue, 0.55, if l > 0.7 { 0.62 } else { 0.78 });
+    let mut accent = Rgb::from_hex(set.accent);
     if stage == Stage::Elder && g.elder_trait == crate::genome::ElderTrait::Faded {
-        body = body.desaturate(0.45).lighten(0.1);
-        pattern = pattern.desaturate(0.45);
+        body = body.desaturate(0.3).lighten(0.08);
+        pattern = pattern.desaturate(0.3).lighten(0.08);
+        accent = accent.desaturate(0.2);
     }
     Palette {
         body,
-        belly: body.lighten(0.55),
+        belly: Rgb::from_hex(set.belly),
         pattern,
-        accent: element_color(types.primary),
-        cheek: Rgb::from_hex(0xff8fa8),
+        accent,
+        cheek: Rgb::from_hex(set.cheek),
     }
 }

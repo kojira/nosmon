@@ -28,7 +28,7 @@ pub fn render_svg(
     warmth: u8,
     hint: bool,
 ) -> String {
-    let pal = palette(genome, stage, types);
+    let pal = palette(genome, stage);
     let mut svg = Svg::default();
     svg.raw(&format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {v} {v}" width="{v}" height="{v}">"#,
