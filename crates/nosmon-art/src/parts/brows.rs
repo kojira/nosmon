@@ -6,7 +6,7 @@ use crate::parts::eyes::{EX, EY};
 use crate::svg::{n, Svg};
 
 /// Brow line, clear of the tallest eye and its lash line.
-const BY: f32 = EY - 25.0;
+const BY: f32 = EY - 28.0;
 
 /// `bushy` makes every brow thicker (elder trait). `one_eye` pulls the pair
 /// together and up so it sits over a single big eye.

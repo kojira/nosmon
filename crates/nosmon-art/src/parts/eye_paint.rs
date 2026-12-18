@@ -9,7 +9,7 @@ pub const W: &str = "#ffffff";
 /// Rim around the iris: a deeper shade of the outline brown.
 const RIM: &str = "#4a3029";
 /// Every cute eye is drawn this much larger than its kind's base size.
-const GROW: f32 = 1.2;
+const GROW: f32 = 1.42;
 /// Id of the iris gradient written by [`iris_defs`].
 const IRIS: &str = "eyeIris";
 

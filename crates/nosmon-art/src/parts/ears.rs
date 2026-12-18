@@ -14,11 +14,11 @@ fn seat(ears: Ears) -> (f32, bool) {
     match ears {
         Ears::None => (0.0, false),
         Ears::Rabbit => (22.0, false),
-        Ears::LopRabbit => (52.0, true),
+        Ears::LopRabbit => (60.0, true),
         Ears::Cat | Ears::Fox => (38.0, false),
         Ears::Bear | Ears::Mouse => (44.0, false),
         Ears::Dog => (40.0, false),
-        Ears::FloppyDog => (58.0, true),
+        Ears::FloppyDog => (64.0, true),
         Ears::Horns => (30.0, false),
         Ears::Antennae => (18.0, false),
         Ears::Fins => (78.0, false),

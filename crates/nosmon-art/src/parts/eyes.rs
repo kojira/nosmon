@@ -7,7 +7,7 @@ use crate::parts::eye_paint::{cute_eye, iris_defs, smile_eye, EyeStyle, Lid, W};
 use crate::parts::shapes::{heart_d, star_d, swirl_d};
 use crate::svg::{n, Svg};
 
-pub const EX: f32 = 26.0;
+pub const EX: f32 = 24.0;
 pub const EY: f32 = 0.0;
 
 /// Base eye half-size (rx, ry): a tall egg.
@@ -86,24 +86,24 @@ fn one(svg: &mut Svg, eyes: Eyes, x: f32, y: f32, side: f32, pal: &Palette) {
             cute_eye(svg, x, y, 10.0, 13.0, side, style, None);
         }
         Eyes::Heart => {
-            let d = heart_d(x, y + 1.0, 11.0);
+            let d = heart_d(x, y + 1.0, 14.5);
             svg.fill(&d, "#ef5b83");
             svg.line(&d, 3.0);
-            svg.ellipse(x - 5.0, y - 3.5, 3.2, 2.4, W, false);
-            svg.circle(x + 3.5, y + 3.5, 1.4, W, false);
+            svg.ellipse(x - 6.5, y - 4.5, 4.0, 3.0, W, false);
+            svg.circle(x + 4.5, y + 4.5, 1.8, W, false);
         }
         Eyes::Star => {
-            let d = star_d(x, y + 1.0, 13.0);
+            let d = star_d(x, y + 1.0, 17.0);
             svg.fill(&d, "#ffc93a");
             svg.line(&d, 3.0);
-            svg.ellipse(x - 2.5, y - 1.5, 2.6, 2.0, W, false);
-            svg.circle(x + 2.5, y + 4.0, 1.2, W, false);
+            svg.ellipse(x - 3.5, y - 2.0, 3.4, 2.6, W, false);
+            svg.circle(x + 3.5, y + 5.0, 1.6, W, false);
         }
         Eyes::Swirl => {
-            svg.ellipse(x, y, 10.5, 12.5, W, true);
-            svg.circle(x, y + 0.5, 7.5, "#e6defa", false);
-            svg.line_c(&swirl_d(x, y + 0.5, 7.0), 2.5, "#7a6ba8");
-            svg.ellipse(x - 4.0, y - 5.5, 2.6, 2.0, W, false);
+            svg.ellipse(x, y, 13.5, 16.0, W, true);
+            svg.circle(x, y + 0.5, 10.0, "#e6defa", false);
+            svg.line_c(&swirl_d(x, y + 0.5, 9.0), 2.5, "#7a6ba8");
+            svg.ellipse(x - 5.0, y - 7.0, 3.2, 2.4, W, false);
         }
         Eyes::Cyclops => unreachable!("handled in draw"),
     }

@@ -6,8 +6,8 @@ use crate::parts::eyes::{EX, EY};
 use crate::parts::shapes::swirl_d;
 use crate::svg::{n, Svg};
 
-const CX: f32 = EX + 10.0;
-const CY: f32 = EY + 21.0;
+const CX: f32 = EX + 12.0;
+const CY: f32 = EY + 23.0;
 /// Id of the blur filter that softens blush edges.
 const SOFT: &str = "cheekSoft";
 
