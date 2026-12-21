@@ -25,7 +25,7 @@ fn content_json_has_section9_fields_plus_genome_and_types() {
     .unwrap();
     let text = care_text(Lang::Ja, &m.name, &out, clock.now);
     assert!(text.starts_with("ぽちはごはんを食べた！ おなか"), "{text}");
-    assert!(text.ends_with("次のお世話はあと 10分"), "{text}");
+    assert!(!text.contains("次のお世話"), "{text}");
     m.types.review();
     let live = Liveliness {
         speakers: 3,
@@ -58,7 +58,8 @@ fn content_json_has_section9_fields_plus_genome_and_types() {
     assert_eq!(v["room_ok"]["needed"], 2);
     assert_eq!(v["top_carers"][0]["pubkey"], "alice");
     assert_eq!(v["types"]["primary"], "water");
-    assert_eq!(v["next_care_at"], clock.now + 600);
+    // one care of three: the next may come now
+    assert_eq!(v["next_care_at"], clock.now);
     assert_eq!(v["genome"]["lineage"], "Standard");
 }
 

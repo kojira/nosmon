@@ -88,6 +88,9 @@ pub struct CareLimits {
     pub last_room_care: Option<Timestamp>,
     pub last_by_person: BTreeMap<String, Timestamp>,
     pub last_carer: Option<String>,
+    /// (start, count) of the cares in the current window, see
+    /// [`crate::care::CARES_PER_WINDOW`].
+    pub window: (Timestamp, u32),
     /// (local day, count) of snacks.
     pub snacks: (u64, u32),
 }
@@ -241,6 +244,9 @@ impl Monster {
         .flatten()
         .for_each(add);
         lim.last_by_person.values_mut().for_each(add);
+        if lim.window.1 > 0 {
+            add(&mut lim.window.0);
+        }
         r.pickups.values_mut().for_each(add);
         r.adoptions
             .values_mut()

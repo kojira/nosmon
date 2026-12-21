@@ -82,7 +82,10 @@ fn larva_replies_and_the_status_card_key() {
 
     let r = k.tell_replies(&who, &room, &mpk, "といれ");
     assert_eq!(key_of(&k, &picture(&r[0])), "toilet");
-    // Right after: the room is resting.
+    // Three cares fit, then the room is resting.
+    let other = k.old_user();
+    k.tell_replies(&other, &room, &mpk, "ごはん");
+    k.tell_replies(&other, &room, &mpk, "あそぶ");
     let r = k.tell_replies(&who, &room, &mpk, "おふろ");
     assert!(r[0].content.contains("ひと休み"), "{}", r[0].content);
     assert_eq!(key_of(&k, &picture(&r[0])), "rest");

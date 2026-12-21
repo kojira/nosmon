@@ -101,17 +101,6 @@ pub fn refusal_text(lang: Lang, name: &str, r: &Refusal) -> String {
                 minutes(remaining)
             ),
         ),
-        Refusal::PersonCooldown { remaining } => t(
-            lang,
-            format!(
-                "さっきお世話したばかりだよ。あなたの次のお世話はあと {}分",
-                minutes(remaining)
-            ),
-            format!(
-                "You just cared for {name}. Your next care in {} min.",
-                minutes(remaining)
-            ),
-        ),
         Refusal::SnackLimit => t(
             lang,
             "おやつは1日3回までだよ".to_owned(),
@@ -125,7 +114,8 @@ pub fn refusal_text(lang: Lang, name: &str, r: &Refusal) -> String {
     }
 }
 
-/// "ぽちはごはんを食べた！ おなか 62→85、きげん 70→74。次のお世話はあと 10分"
+/// "ぽちはごはんを食べた！ おなか 62→85、きげん 70→74"; after the last
+/// care that fits, "。次のお世話はあと 10分" follows.
 pub fn care_text(lang: Lang, name: &str, o: &CareOutcome, now: u64) -> String {
     let b = &o.before;
     let a = &o.after;
@@ -146,7 +136,16 @@ pub fn care_text(lang: Lang, name: &str, o: &CareOutcome, now: u64) -> String {
         .iter()
         .map(|p| format!("{} {}→{}", p.1, p.2, p.3))
         .collect();
-    let wait = minutes(o.next_care_at.saturating_sub(now));
+    let left = o.next_care_at.saturating_sub(now);
+    let (ja_wait, en_wait) = if left == 0 {
+        (String::new(), String::new())
+    } else {
+        let w = minutes(left);
+        (
+            format!("。次のお世話はあと {w}分"),
+            format!(" Next care in {w} min."),
+        )
+    };
     let play = o.play.and_then(play_by_key);
     let ja_head = match o.kind {
         CareKind::Warm => format!("{name}のたまごをあたためた！"),
@@ -183,11 +182,11 @@ pub fn care_text(lang: Lang, name: &str, o: &CareOutcome, now: u64) -> String {
     t(
         lang,
         format!(
-            "{unknown_play}{ja_head}{unknown} {}。次のお世話はあと {wait}分",
+            "{unknown_play}{ja_head}{unknown} {}{ja_wait}",
             ja_list.join("、")
         ),
         format!(
-            "{unknown_play}{en_head}{unknown} {}. Next care in {wait} min.",
+            "{unknown_play}{en_head}{unknown} {}.{en_wait}",
             en_list.join(", ")
         ),
     )

@@ -11,8 +11,9 @@ use crate::room::{Liveliness, Room, LIVELY_MIN_SPEAKERS};
 use crate::stats::{StatKind, Stats, StatusView};
 use crate::types::element_from_key;
 
+/// Up to [`CARES_PER_WINDOW`] cares fit in this time, counted from the first.
 pub const ROOM_INTERVAL: u64 = 10 * MINUTE;
-pub const PERSON_INTERVAL: u64 = 10 * MINUTE;
+pub const CARES_PER_WINDOW: u32 = 3;
 pub const SNACKS_PER_DAY: u32 = 3;
 /// Mentions delivered later than this are not treated as care.
 pub const MAX_DELAY: u64 = 10 * MINUTE;
@@ -25,9 +26,6 @@ pub enum Refusal {
         stage: Stage,
     },
     RoomCooldown {
-        remaining: u64,
-    },
-    PersonCooldown {
         remaining: u64,
     },
     SnackLimit,
@@ -86,18 +84,10 @@ pub fn check(
         return Err(Refusal::WrongStage { stage: m.stage });
     }
     let lim = &m.care_limits;
-    if let Some(t) = lim.last_room_care.filter(|t| now < t + ROOM_INTERVAL) {
+    let free = next_care_at(m, now);
+    if free > now {
         return Err(Refusal::RoomCooldown {
-            remaining: t + ROOM_INTERVAL - now,
-        });
-    }
-    if let Some(t) = lim
-        .last_by_person
-        .get(req.pubkey)
-        .filter(|&&t| now < t + PERSON_INTERVAL)
-    {
-        return Err(Refusal::PersonCooldown {
-            remaining: t + PERSON_INTERVAL - now,
+            remaining: free - now,
         });
     }
     if req.kind == CareKind::Snack
@@ -186,7 +176,7 @@ fn apply(m: &mut Monster, req: &CareRequest, live: Liveliness) -> CareOutcome {
         food,
         play: chosen.map(|c| c.play.key.as_str()),
         unknown_play: chosen.is_some_and(|c| c.unknown),
-        next_care_at: now + ROOM_INTERVAL,
+        next_care_at: next_care_at(m, now),
     }
 }
 
@@ -207,6 +197,10 @@ fn record(m: &mut Monster, req: &CareRequest, live: Liveliness) {
     m.times.last_care_at = Some(now);
     let lim = &mut m.care_limits;
     lim.last_room_care = Some(now);
+    lim.window = match lim.window {
+        (start, n) if n > 0 && now < start + ROOM_INTERVAL => (start, n + 1),
+        _ => (now, 1),
+    };
     lim.last_by_person.insert(req.pubkey.to_owned(), now);
     lim.last_carer = Some(req.pubkey.to_owned());
     if req.kind == CareKind::Snack {
@@ -221,7 +215,10 @@ fn record(m: &mut Monster, req: &CareRequest, live: Liveliness) {
 
 /// When the next care is possible in the current room.
 pub fn next_care_at(m: &Monster, now: Timestamp) -> Timestamp {
-    m.care_limits
-        .last_room_care
-        .map_or(now, |t| (t + ROOM_INTERVAL).max(now))
+    let (start, n) = m.care_limits.window;
+    if n >= CARES_PER_WINDOW && now < start + ROOM_INTERVAL {
+        start + ROOM_INTERVAL
+    } else {
+        now
+    }
 }

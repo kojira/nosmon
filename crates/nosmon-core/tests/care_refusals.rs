@@ -33,12 +33,17 @@ fn wrong_stage() {
 }
 
 #[test]
-fn room_and_person_cooldowns() {
+fn three_cares_then_a_rest() {
     let mut clock = FakeClock::new(T0);
     let mut m = larva(&mut clock);
+    // one person alone may care three times in a row
     do_care(&mut m, "a", CareKind::Feed, None, clock.now, 2).unwrap();
-    let now = clock.advance(5 * MINUTE);
-    let r = do_care(&mut m, "b", CareKind::Play, None, now, 2).unwrap_err();
+    let now = clock.advance(MINUTE);
+    do_care(&mut m, "a", CareKind::Play, None, now, 2).unwrap();
+    let now = clock.advance(MINUTE);
+    do_care(&mut m, "b", CareKind::Feed, None, now, 2).unwrap();
+    let now = clock.advance(3 * MINUTE);
+    let r = do_care(&mut m, "a", CareKind::Play, None, now, 2).unwrap_err();
     assert_eq!(
         r,
         Refusal::RoomCooldown {
@@ -46,12 +51,12 @@ fn room_and_person_cooldowns() {
         }
     );
     assert!(refusal_text(Lang::Ja, "ぽち", &r).contains("あと 5分"));
-    // The per-person wait is no longer than the room's: once the room may
-    // be cared for again, the same person may do it.
+    // ten minutes after the first care, three more
     let now = clock.advance(5 * MINUTE);
-    do_care(&mut m, "a", CareKind::Play, None, now, 2).unwrap();
-    let now = clock.advance(10 * MINUTE);
-    do_care(&mut m, "b", CareKind::Play, None, now, 2).unwrap();
+    for who in ["a", "a", "a"] {
+        do_care(&mut m, who, CareKind::Play, None, now, 2).unwrap();
+    }
+    assert!(do_care(&mut m, "c", CareKind::Play, None, now, 2).is_err());
 }
 
 #[test]

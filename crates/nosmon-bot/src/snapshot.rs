@@ -43,6 +43,8 @@ pub struct MonsterSnap {
     pub last_room_care: Option<u64>,
     pub last_by_person: BTreeMap<String, u64>,
     pub last_carer: Option<String>,
+    #[serde(default)]
+    pub care_window: (u64, u32),
     pub snacks: (u64, u32),
     pub lonely_since: Option<u64>,
     pub warnings_sent: u8,
@@ -148,6 +150,7 @@ impl MonsterSnap {
             last_room_care: m.care_limits.last_room_care,
             last_by_person: m.care_limits.last_by_person.clone(),
             last_carer: m.care_limits.last_carer.clone(),
+            care_window: m.care_limits.window,
             snacks: m.care_limits.snacks,
             lonely_since: m.runaway.lonely_since,
             warnings_sent: m.runaway.warnings_sent,
@@ -230,6 +233,7 @@ impl MonsterSnap {
                 last_room_care: self.last_room_care,
                 last_by_person: self.last_by_person.clone(),
                 last_carer: self.last_carer.clone(),
+                window: self.care_window,
                 snacks: self.snacks,
             },
             runaway: RunawayState {

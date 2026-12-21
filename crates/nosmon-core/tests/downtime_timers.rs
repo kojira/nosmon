@@ -66,11 +66,14 @@ fn downtime_and_dormancy_do_not_move_to_lab() {
 fn downtime_keeps_care_cooldowns_and_neglect() {
     let mut clock = FakeClock::new(T0);
     let mut m = egg(&clock);
-    do_care(&mut m, "a", CareKind::Warm, None, clock.now, 2).unwrap();
+    for _ in 0..3 {
+        do_care(&mut m, "a", CareKind::Warm, None, clock.now, 2).unwrap();
+    }
     let last = m.times.last_care_at.unwrap();
     clock.advance(5 * DAY);
     m.resume(clock.now);
     assert_eq!(m.times.last_care_at, Some(last + 5 * DAY));
     assert_eq!(m.care_limits.last_room_care, Some(last + 5 * DAY));
+    assert_eq!(m.care_limits.window, (last + 5 * DAY, 3));
     assert!(do_care(&mut m, "b", CareKind::Warm, None, clock.now, 2).is_err());
 }

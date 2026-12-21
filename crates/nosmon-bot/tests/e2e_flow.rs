@@ -96,10 +96,15 @@ async fn seed_name_draw_hatch_care_status() {
         Stage::Larva
     );
 
-    // Care accepted (even in a quiet room), then refused by the room cooldown.
+    // Three cares accepted (even in a quiet room), then the room rests.
     let ask = tell(c, &carol, &room, &mpk, "ごはん さかな").await;
     let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("ごはんを食べた"), "{}", r.content);
+    for word in ["あそぶ", "トイレ"] {
+        let ask = tell(c, &carol, &room, &mpk, word).await;
+        let r = h.reply_to(&mpk, &ask).await;
+        assert!(!r.content.contains("ひと休み"), "{}", r.content);
+    }
     let ask = tell(c, &bob, &room, &mpk, "あそぶ").await;
     let r = h.reply_to(&mpk, &ask).await;
     assert!(r.content.contains("ひと休み"), "{}", r.content);
