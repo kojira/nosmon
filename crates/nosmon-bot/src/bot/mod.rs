@@ -4,6 +4,7 @@
 
 mod accounts;
 mod action_picture;
+mod debut;
 mod dex;
 mod doctor;
 mod draw;
