@@ -86,6 +86,11 @@ impl Bot {
         Some((p.sha256.clone(), png))
     }
 
+    /// Portraits are being made: a new stage is shown by its portrait.
+    pub(crate) fn portraits_on(&self) -> bool {
+        self.portrait_work.maker.is_some()
+    }
+
     /// Asks for the portrait of monster `id`'s current stage. `announce`:
     /// it is a new stage, shown in the room when done.
     pub(crate) fn want_portrait(&mut self, id: &str, announce: bool) {

@@ -133,7 +133,11 @@ impl Bot {
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
         // a new look (hatching, growing up, colour) is shown with its picture
         let mut shown = std::collections::BTreeSet::new();
-        if look_key(&m) != old_look {
+        // a new stage is shown by its portrait once made, not by the drawing
+        let portrait_follows = m.stage != old.stage
+            && self.portraits_on()
+            && super::portraits::portrait_stage(m.stage).is_some();
+        if look_key(&m) != old_look && !portrait_follows {
             let picture = self.ensure_picture(id)?;
             if !picture.is_empty() {
                 // once per room, on the first line posted there
