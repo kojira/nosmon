@@ -2,6 +2,7 @@
 //! the state event (kind 30831) and the picture upload.
 
 use anyhow::Result;
+use nosmon_art::Stage;
 use nosmon_core::event::state_content;
 use nosmon_core::monster::Location;
 use nostr_sdk::prelude::{
@@ -131,16 +132,16 @@ impl Bot {
         self.post(&keys, room, text)
     }
 
-    /// The portrait of the current stage when there is one, else renders
-    /// the current look and uploads it only when the PNG hash is new.
-    /// Returns the picture URL (empty when no upload ever succeeded).
+    /// The picture of monster `id`: once hatched, only a portrait (the
+    /// current stage's, else the newest earlier one, else none); an egg's
+    /// drawing is rendered and uploaded only when the PNG hash is new.
+    /// Returns the picture URL (empty when there is none).
     pub(crate) fn ensure_picture(&mut self, id: &str) -> Result<String> {
         let Some(entry) = self.world.monsters.get(id) else {
             return Ok(String::new());
         };
-        let stage = super::portraits::portrait_stage(entry.monster.stage);
-        if let Some(p) = stage.and_then(|s| self.world.portraits.get(id, s)) {
-            return Ok(p.url.clone());
+        if entry.monster.stage != Stage::Egg {
+            return Ok(self.newest_portrait_url(id, entry.monster.stage));
         }
         let key = look_key(&entry.monster);
         let current = entry.picture.clone();

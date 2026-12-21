@@ -205,7 +205,10 @@ impl World {
                 self.action_pictures
                     .insert(key.clone(), (sha256.clone(), url.clone()));
             }
-            Entry::Portrait { .. } | Entry::PortraitGaveUp { .. } => self.apply_portrait(e),
+            Entry::Portrait { .. }
+            | Entry::PortraitGaveUp { .. }
+            | Entry::DebutWaiting { .. }
+            | Entry::DebutShown { .. } => self.apply_portrait(e),
             Entry::Stopped { room, .. } => {
                 self.stopped.insert(room.clone());
             }

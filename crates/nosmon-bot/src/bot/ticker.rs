@@ -2,6 +2,7 @@
 //! hourly state.
 
 use anyhow::Result;
+use nosmon_art::Stage;
 use nosmon_core::clock::DAY;
 use nosmon_core::monster::{CareKind, Monster};
 use nosmon_core::runaway::{choose_destination, run_away, Destination};
@@ -98,6 +99,10 @@ impl Bot {
         let old = self.world.monsters[id].monster.clone();
         let old_look = look_key(&old);
         let now = self.now();
+        // a new stage's news waits for its portrait and is shown with it
+        let stage_name = super::portraits::portrait_stage(m.stage).filter(|_| m.stage != old.stage);
+        let debut_waits = stage_name.is_some_and(|s| self.debut_can_wait(id, s));
+        let mut news: Vec<String> = Vec::new();
         let mut posts: Vec<(String, String)> = Vec::new();
         for ev in events {
             if *ev == TickEvent::RunawayDue {
@@ -115,6 +120,16 @@ impl Bot {
             let Some(mut text) = event_text(Lang::Ja, &m.name, ev) else {
                 continue;
             };
+            let stage_news = matches!(
+                ev,
+                TickEvent::Hatched { .. }
+                    | TickEvent::BecameAdult { .. }
+                    | TickEvent::BecameElder { .. }
+            );
+            if debut_waits && stage_news {
+                news.push(text);
+                continue;
+            }
             if matches!(ev, TickEvent::Hatched { .. }) {
                 // its first cry
                 if let Some(cry) = nosmon_core::voice::care_line(&m, CareKind::Feed, now) {
@@ -131,13 +146,10 @@ impl Bot {
             posts.extend(rooms.into_iter().map(|r| (r, text.clone())));
         }
         self.world.monsters.get_mut(id).expect("exists").monster = m.clone();
-        // a new look (hatching, growing up, colour) is shown with its picture
+        // a new look shows its picture: an egg's drawing; a hatched one is
+        // shown only by its portrait (with the stage news, see above)
         let mut shown = std::collections::BTreeSet::new();
-        // a new stage is shown by its portrait once made, not by the drawing
-        let portrait_follows = m.stage != old.stage
-            && self.portraits_on()
-            && super::portraits::portrait_stage(m.stage).is_some();
-        if look_key(&m) != old_look && !portrait_follows {
+        if look_key(&m) != old_look && m.stage == Stage::Egg {
             let picture = self.ensure_picture(id)?;
             if !picture.is_empty() {
                 // once per room, on the first line posted there
@@ -172,8 +184,8 @@ impl Bot {
         if look_key(&m) != old_look {
             self.publish_profile(id)?;
         }
-        if m.stage != old.stage {
-            self.want_portrait(id, true);
+        if let (Some(stage), true) = (stage_name, debut_waits) {
+            self.wait_debut(id, stage, &news.join("\n"))?;
         }
         Ok(())
     }

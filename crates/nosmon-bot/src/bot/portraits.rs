@@ -1,14 +1,16 @@
 //! Portraits: when a monster hatches, grows up or becomes an elder (and,
 //! for monsters that had none, one by one after start), a portrait of its
 //! stage is made on a worker thread, uploaded and logged. A new stage's
-//! portrait is then shown in its room in its own words; a backfill is not.
-//! Pictures show the portrait instead of the drawing once it exists.
+//! news waits for its portrait (logged, so a restart keeps it) and is then
+//! posted once: its own words, the news and the portrait on a debut
+//! background. A backfill is not posted. Once hatched, a monster is only
+//! ever shown by a portrait, never by the drawing.
 
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
 use anyhow::Result;
-use nosmon_art::{Stage, PORTRAIT_SIZE};
+use nosmon_art::{render_debut_png, Stage, DEBUT_SIZE};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::action_picture::{with_picture, ActionPicture};
@@ -86,9 +88,116 @@ impl Bot {
         Some((p.sha256.clone(), png))
     }
 
-    /// Portraits are being made: a new stage is shown by its portrait.
-    pub(crate) fn portraits_on(&self) -> bool {
-        self.portrait_work.maker.is_some()
+    /// URL of the portrait shown for monster `id` at `stage`: that stage's,
+    /// else the newest earlier one; empty when there is none.
+    pub(crate) fn newest_portrait_url(&self, id: &str, stage: Stage) -> String {
+        [Stage::Elder, Stage::Adult, Stage::Larva]
+            .into_iter()
+            .filter(|s| *s <= stage)
+            .filter_map(portrait_stage)
+            .find_map(|s| self.world.portraits.get(id, s))
+            .map(|p| p.url.clone())
+            .unwrap_or_default()
+    }
+
+    /// The news of monster `id` reaching `stage` can wait for its portrait:
+    /// portraits are on and this one was not given up.
+    pub(crate) fn debut_can_wait(&self, id: &str, stage: &str) -> bool {
+        self.portrait_work.maker.is_some() && !self.world.portraits.given_up(id, stage)
+    }
+
+    /// Logs `news` of monster `id` reaching `stage` as waiting for its
+    /// portrait, and asks for the portrait (shown at once when made).
+    pub(crate) fn wait_debut(&mut self, id: &str, stage: &str, news: &str) -> Result<()> {
+        self.record(Entry::DebutWaiting {
+            monster: id.to_owned(),
+            stage: stage.to_owned(),
+            text: news.to_owned(),
+        })?;
+        self.want_portrait(id, true);
+        self.show_ready_debut(id)
+    }
+
+    /// Posts the waiting news of monster `id` when its portrait is made,
+    /// or alone when making it was given up.
+    fn show_ready_debut(&mut self, id: &str) -> Result<()> {
+        let Some(d) = self.world.portraits.debut(id).cloned() else {
+            return Ok(());
+        };
+        if self.world.portraits.given_up(id, &d.stage) {
+            return self.show_debut(id, &d.stage, &d.text, false);
+        }
+        let current = |p: &Portrait| p.look.ends_with(&style_suffix());
+        if !self.world.portraits.get(id, &d.stage).is_some_and(current) {
+            return Ok(());
+        }
+        self.show_debut(id, &d.stage, &d.text, true)
+    }
+
+    /// Posts `news` of monster `id` reaching `stage` once: with `pictured`,
+    /// its words, the news and the debut picture; else the news alone.
+    fn show_debut(&mut self, id: &str, stage: &str, news: &str, pictured: bool) -> Result<()> {
+        self.record(Entry::DebutShown {
+            monster: id.to_owned(),
+            stage: stage.to_owned(),
+        })?;
+        let Some(m) = self.world.monsters.get(id).map(|e| e.monster.clone()) else {
+            return Ok(());
+        };
+        let room = m.current_room().to_owned();
+        if self.room_blocked(&room) {
+            return Ok(());
+        }
+        let picture = if pictured {
+            self.debut_picture(id, &m, stage)
+        } else {
+            None
+        };
+        let mut text = news.to_owned();
+        if picture.is_some() {
+            if let Some(line) = nosmon_core::portrait_voice::portrait_line(&m, wall_now()) {
+                text = format!("{line}\n{text}");
+            }
+        }
+        let (text, tags) = with_picture(&text, picture);
+        let keys = self.voice_keys(id);
+        self.post_tagged(&keys, &room, &text, tags)
+    }
+
+    /// The portrait of monster `id` at `stage` on the debut background,
+    /// uploaded; the plain portrait when that fails.
+    fn debut_picture(
+        &mut self,
+        id: &str,
+        m: &nosmon_core::monster::Monster,
+        stage: &str,
+    ) -> Option<ActionPicture> {
+        let p = self.world.portraits.get(id, stage)?.clone();
+        let plain = ActionPicture {
+            url: p.url.clone(),
+            sha256: p.sha256.clone(),
+            size: nosmon_art::PORTRAIT_SIZE,
+        };
+        let Ok(png) = std::fs::read(portrait_path(&self.config.data_dir, &p.sha256)) else {
+            return Some(plain);
+        };
+        let made = render_debut_png(&png, &m.genome, m.stage)
+            .map_err(anyhow::Error::from)
+            .and_then(|debut| {
+                let keys = self.monster_keys(id);
+                self.blossom.upload_png(&keys, &debut, wall_now())
+            });
+        match made {
+            Ok(desc) => Some(ActionPicture {
+                url: desc.url,
+                sha256: desc.sha256,
+                size: DEBUT_SIZE,
+            }),
+            Err(e) => {
+                tracing::warn!(monster = id, "debut picture: {e:#}");
+                Some(plain)
+            }
+        }
     }
 
     /// Asks for the portrait of monster `id`'s current stage. `announce`:
@@ -125,7 +234,9 @@ impl Bot {
         }
         let ids: Vec<String> = self.world.monsters.keys().cloned().collect();
         for id in &ids {
-            self.want_portrait(id, false);
+            let waiting = self.world.portraits.debut(id).is_some();
+            self.want_portrait(id, waiting);
+            self.show_ready_debut(id)?;
         }
         self.start_portrait()
     }
@@ -178,10 +289,11 @@ impl Bot {
                         self.portrait_work.queue.failed(wall_now())
                     {
                         self.record(Entry::PortraitGaveUp {
-                            monster: job.monster,
-                            stage: job.stage,
+                            monster: job.monster.clone(),
+                            stage: job.stage.clone(),
                             look: job.look,
                         })?;
+                        self.show_ready_debut(&job.monster)?;
                     }
                 }
             }
@@ -214,19 +326,8 @@ impl Bot {
             return Ok(());
         }
         self.publish_profile(&job.monster)?;
-        let room = m.current_room().to_owned();
-        let line = nosmon_core::portrait_voice::portrait_line(&m, wall_now());
-        if let (true, Some(line), false) = (job.announce, line, self.room_blocked(&room)) {
-            let picture = ActionPicture {
-                url: desc.url,
-                sha256: desc.sha256,
-                size: PORTRAIT_SIZE,
-            };
-            let (text, tags) = with_picture(&line, Some(picture));
-            let keys = self.voice_keys(&job.monster);
-            self.post_tagged(&keys, &room, &text, tags)?;
-        }
-        Ok(())
+        self.publish_state(&job.monster)?;
+        self.show_ready_debut(&job.monster)
     }
 
     /// Downloads portraits whose file is missing (after restoring a backup

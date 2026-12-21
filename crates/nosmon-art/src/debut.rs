@@ -170,7 +170,11 @@ pub fn debut_svg(portrait: &[u8], genome: &Genome, stage: Stage) -> String {
 }
 
 /// [`debut_svg`] as a [`DEBUT_SIZE`] PNG.
-pub fn render_debut_png(portrait: &[u8], genome: &Genome, stage: Stage) -> Result<Vec<u8>, PngError> {
+pub fn render_debut_png(
+    portrait: &[u8],
+    genome: &Genome,
+    stage: Stage,
+) -> Result<Vec<u8>, PngError> {
     render_png(&debut_svg(portrait, genome, stage), DEBUT_SIZE)
 }
 
@@ -203,7 +207,11 @@ mod tests {
         let png = render_debut_png(&p, &g, Stage::Adult).unwrap();
         let px = Pixmap::decode_png(&png).unwrap();
         assert_eq!(px.width(), DEBUT_SIZE);
-        assert_eq!(px.pixel(0, 0).unwrap().alpha(), 255, "the background is filled");
+        assert_eq!(
+            px.pixel(0, 0).unwrap().alpha(),
+            255,
+            "the background is filled"
+        );
     }
 
     #[test]
@@ -212,7 +220,11 @@ mod tests {
         assert!(!has_clear_background(&ring_portrait(true)));
         let g = Genome::from_seed(1);
         let a = debut_svg(&ring_portrait(true), &g, Stage::Larva);
-        let b = debut_svg(&clean_portrait(&ring_portrait(true)).unwrap(), &g, Stage::Larva);
+        let b = debut_svg(
+            &clean_portrait(&ring_portrait(true)).unwrap(),
+            &g,
+            Stage::Larva,
+        );
         assert_eq!(a, b);
     }
 }

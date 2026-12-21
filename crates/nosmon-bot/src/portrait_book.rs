@@ -1,5 +1,6 @@
 //! Generated portraits as replayed from the log: the newest portrait per
-//! monster and stage, and the portraits that were given up.
+//! monster and stage, the portraits that were given up and the stage news
+//! waiting for its portrait.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,12 +16,21 @@ pub struct Portrait {
     pub url: String,
 }
 
+/// Stage news waiting for its portrait (see [`Entry::DebutWaiting`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Debut {
+    pub stage: String,
+    pub text: String,
+}
+
 #[derive(Debug, Default)]
 pub struct PortraitBook {
     /// (monster id, stage name) → the newest portrait.
     made: BTreeMap<(String, String), Portrait>,
     /// (monster id, stage name) given up after failures.
     given_up: BTreeSet<(String, String)>,
+    /// monster id → its waiting stage news.
+    debuts: BTreeMap<String, Debut>,
 }
 
 impl PortraitBook {
@@ -38,10 +48,15 @@ impl PortraitBook {
     pub fn given_up(&self, id: &str, stage: &str) -> bool {
         self.given_up.contains(&(id.to_owned(), stage.to_owned()))
     }
+
+    /// The stage news of monster `id` waiting for its portrait.
+    pub fn debut(&self, id: &str) -> Option<&Debut> {
+        self.debuts.get(id)
+    }
 }
 
 impl World {
-    /// Applies `Portrait` and `PortraitGaveUp`.
+    /// Applies `Portrait`, `PortraitGaveUp`, `DebutWaiting` and `DebutShown`.
     pub(crate) fn apply_portrait(&mut self, e: &Entry) {
         match e {
             Entry::Portrait {
@@ -64,6 +79,25 @@ impl World {
                 self.portraits
                     .given_up
                     .insert((monster.clone(), stage.clone()));
+            }
+            Entry::DebutWaiting {
+                monster,
+                stage,
+                text,
+            } => {
+                let d = Debut {
+                    stage: stage.clone(),
+                    text: text.clone(),
+                };
+                self.portraits.debuts.insert(monster.clone(), d);
+            }
+            Entry::DebutShown { monster, stage }
+                if self
+                    .portraits
+                    .debut(monster)
+                    .is_some_and(|d| d.stage == *stage) =>
+            {
+                self.portraits.debuts.remove(monster);
             }
             _ => {}
         }

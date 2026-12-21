@@ -158,6 +158,18 @@ pub enum Entry {
         stage: String,
         look: String,
     },
+    /// `monster` reached `stage`; the news `text` waits for that stage's
+    /// portrait and is posted with it (or alone when it is given up).
+    DebutWaiting {
+        monster: String,
+        stage: String,
+        text: String,
+    },
+    /// The waiting news of `monster` at `stage` was posted.
+    DebutShown {
+        monster: String,
+        stage: String,
+    },
     /// The bot stopped normally (SIGTERM / Ctrl-C) at game time `at`.
     Shutdown {
         at: u64,
